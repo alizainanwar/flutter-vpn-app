@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../controllers/connection_controller.dart';
 import '../controllers/language_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
@@ -11,8 +13,8 @@ import '../theme/app_theme.dart';
 import 'about_dialog.dart';
 
 /// Side drawer: appearance, connection settings, support and info.
-/// Settings are persisted; kill switch and protocol apply when
-/// OpenVPN connect lands — nothing here fakes a connection.
+/// Settings are persisted. Kill switch is an Android system setting
+/// ("Block connections without VPN") — the tile below opens it.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -153,6 +155,27 @@ class AppDrawer extends StatelessWidget {
               activeColor: AppColors.neon,
               onChanged: settings.setKillSwitch,
             ),
+            // Kill switch lives in the Android system settings, so
+            // offer to open that screen (Android only).
+            if (killSwitch &&
+                defaultTargetPlatform == TargetPlatform.android)
+              ListTile(
+                leading: Icon(Icons.shield, color: AppColors.neon),
+                title: Text(
+                  AppStrings.openSystemVpnSettings,
+                  style: TextStyle(color: AppColors.text),
+                ),
+                subtitle: Text(
+                  AppStrings.killSwitchSystemNote,
+                  style: TextStyle(color: AppColors.muted),
+                ),
+                onTap: () {
+                  if (Get.isRegistered<ConnectionController>()) {
+                    Get.find<ConnectionController>()
+                        .openSystemVpnSettings();
+                  }
+                },
+              ),
             SwitchListTile(
               title: Text(
                 AppStrings.autoConnect,

@@ -1,0 +1,130 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:vpn_app/controllers/connection_controller.dart';
+import 'package:vpn_app/controllers/server_controller.dart';
+import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/vpn_engine.dart';
+import 'package:vpn_app/services/vpngate_service.dart';
+
+import 'fake_vpn_engine.dart';
+import 'vpngate_parse_test.dart';
+
+void main() {
+  setUp(() => Get.testMode = true);
+  tearDown(() => Get.reset());
+
+  Future<(ServerController, ConnectionController, FakeVpnEngine)>
+  setup() async {
+    final client = MockClient((_) async => http.Response(sampleCsv, 200));
+    final servers = ServerController(
+      service: VpnGateService(client: client),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    final engine = FakeVpnEngine();
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+    return (servers, connection, engine);
+  }
+
+  test('starts disconnected with a zero timer and zero speeds', () async {
+    final (_, connection, _) = await setup();
+
+    expect(connection.state.value, VpnConnectionState.disconnected);
+    expect(connection.durationText, '00:00:00');
+    expect(connection.downloadText, '0 Bp/s');
+    expect(connection.uploadText, '0 Bp/s');
+  });
+
+  test('connect uses the current server and follows engine stages',
+      () async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+
+    // Current server is the fastest one: Japan.
+    expect(engine.lastConnectedServer?.country, 'Japan');
+    expect(engine.lastUseTcp, false);
+    expect(connection.state.value, VpnConnectionState.connecting);
+    expect(connection.connectedServer.value?.country, 'Japan');
+
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    expect(connection.state.value, VpnConnectionState.connected);
+
+    engine.emitTraffic(downloadBps: 2500000, uploadBps: 500000);
+    await Future<void>.delayed(Duration.zero);
+    expect(connection.downloadText, '2.50 MBp/s');
+    expect(connection.uploadText, '500.00 KBp/s');
+  });
+
+  test('timer counts while connected and resets on disconnect', () async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(connection.connectedSeconds.value, greaterThanOrEqualTo(1));
+
+    engine.emitState(VpnConnectionState.disconnected);
+    await Future<void>.delayed(Duration.zero);
+    expect(connection.connectedSeconds.value, 0);
+    expect(connection.durationText, '00:00:00');
+    expect(connection.connectedServer.value, isNull);
+  });
+
+  test('toggle disconnects while connected', () async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+
+    await connection.toggleConnection();
+    expect(engine.disconnectCalled, isTrue);
+  });
+
+  test('refused engine connect reports the permission error', () async {
+    final (_, connection, engine) = await setup();
+    engine.connectResult = false;
+
+    await connection.connect();
+
+    expect(connection.state.value, VpnConnectionState.error);
+    expect(connection.errorMessage.value, 'VPN permission was refused.');
+  });
+
+  test('engine error stage shows a generic retry message', () async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.error);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(connection.state.value, VpnConnectionState.error);
+    expect(
+      connection.errorMessage.value,
+      'Could not connect. Try another server.',
+    );
+  });
+
+  test('formatDuration pads hours, minutes and seconds', () {
+    expect(formatDuration(0), '00:00:00');
+    expect(formatDuration(61), '00:01:01');
+    expect(formatDuration(3661), '01:01:01');
+  });
+
+  test('formatSpeed picks matching units', () {
+    expect(formatSpeed(0), '0 Bp/s');
+    expect(formatSpeed(1500), '1.50 KBp/s');
+    expect(formatSpeed(1234567), '1.23 MBp/s');
+  });
+}

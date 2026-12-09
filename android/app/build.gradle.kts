@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.vpn_app"
+    namespace = "com.alizainanwar.vpn_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.vpn_app"
+        applicationId = "com.alizainanwar.vpn_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -34,6 +34,14 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    // openvpn_flutter needs the native OpenVPN libraries extracted
+    // on install, or the VPN stops right after connecting.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 }

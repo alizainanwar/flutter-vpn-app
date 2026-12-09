@@ -195,7 +195,7 @@ void main() {
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Version 1.0.0.\nFree servers included.\nConnect comes on Day 2.'), findsOneWidget);
+    expect(find.text('Version 1.0.0.\nFree servers included.\nConnect works on Android phones.'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

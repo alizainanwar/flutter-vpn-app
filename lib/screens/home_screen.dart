@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/connection_controller.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
+import '../services/vpn_engine.dart';
 import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/about_dialog.dart';
@@ -12,15 +14,17 @@ import '../widgets/power_button.dart';
 import '../widgets/signal_bars.dart';
 
 /// Home / connect screen, matching the reference design:
-/// current-server card, Disconnected pill, big timer, neon power
-/// button, download/upload speeds. Disconnected for now — Connect
-/// lands on Day 2, so the button never fakes a connection.
+/// current-server card, status pill, big timer, neon power button,
+/// download/upload speeds. The power button really connects now
+/// (Android, via OpenVPN); on web it explains that connect lives
+/// in the Android app.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<ServerController>();
+    final connection = Get.find<ConnectionController>();
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -28,6 +32,7 @@ class HomeScreen extends StatelessWidget {
           final current = controller.currentServer;
           final isLoading = controller.isLoading.value;
           final error = controller.errorMessage.value;
+          final state = connection.state.value;
 
           return Column(
             children: [
@@ -65,15 +70,15 @@ class HomeScreen extends StatelessWidget {
                                 width: 8,
                                 height: 8,
                                 decoration: BoxDecoration(
-                                  color: AppColors.muted,
+                                  color: _pillColor(state),
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                AppStrings.disconnected,
+                                _pillText(state),
                                 style: TextStyle(
-                                  color: AppColors.muted,
+                                  color: _pillColor(state),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -82,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '00:00:00',
+                          connection.durationText,
                           style: TextStyle(
                             color: AppColors.text,
                             fontSize: 48,
@@ -92,19 +97,10 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         PowerButton(
                           size: 120,
-                          onTap: () =>
-                              ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(AppStrings.connectComesDay2),
-                              backgroundColor: AppColors.surface,
-                            ),
-                          ),
+                          onTap: connection.toggleConnection,
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          AppStrings.connectLandsDay2,
-                          style: TextStyle(color: AppColors.muted),
-                        ),
+                        _HintLine(state: state, connection: connection),
                       ],
                     ),
                   ),
@@ -120,16 +116,24 @@ class HomeScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _Speed(
-                        icon: Icons.arrow_downward,
-                        label: AppStrings.download,
-                        value: '0.00 MBp/s',
+                      // Fixed widths, so the pair stays centred no
+                      // matter how wide the speed values are.
+                      SizedBox(
+                        width: 140,
+                        child: _Speed(
+                          icon: Icons.arrow_downward,
+                          label: AppStrings.download,
+                          value: connection.downloadText,
+                        ),
                       ),
                       const SizedBox(width: 56),
-                      _Speed(
-                        icon: Icons.arrow_upward,
-                        label: AppStrings.upload,
-                        value: '0.00 MBp/s',
+                      SizedBox(
+                        width: 140,
+                        child: _Speed(
+                          icon: Icons.arrow_upward,
+                          label: AppStrings.upload,
+                          value: connection.uploadText,
+                        ),
                       ),
                     ],
                   ),
@@ -140,6 +144,58 @@ class HomeScreen extends StatelessWidget {
         }),
       ),
     );
+  }
+}
+
+String _pillText(VpnConnectionState state) {
+  switch (state) {
+    case VpnConnectionState.connected:
+      return AppStrings.connected;
+    case VpnConnectionState.connecting:
+      return AppStrings.connecting;
+    case VpnConnectionState.error:
+      return AppStrings.connectionFailed;
+    case VpnConnectionState.disconnected:
+      return AppStrings.disconnected;
+  }
+}
+
+Color _pillColor(VpnConnectionState state) {
+  switch (state) {
+    case VpnConnectionState.connected:
+      return AppColors.neon;
+    case VpnConnectionState.connecting:
+      return AppColors.amber;
+    case VpnConnectionState.error:
+      return AppColors.danger;
+    case VpnConnectionState.disconnected:
+      return AppColors.muted;
+  }
+}
+
+/// One line under the power button: a hint when idle, the error
+/// when a connect failed, nothing while connecting/connected.
+class _HintLine extends StatelessWidget {
+  const _HintLine({required this.state, required this.connection});
+
+  final VpnConnectionState state;
+  final ConnectionController connection;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state == VpnConnectionState.error) {
+      return Text(
+        connection.errorMessage.value,
+        style: TextStyle(color: AppColors.danger),
+      );
+    }
+    if (state == VpnConnectionState.disconnected) {
+      return Text(
+        AppStrings.tapToConnect,
+        style: TextStyle(color: AppColors.muted),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -320,6 +376,7 @@ class _Speed extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: AppColors.muted),
             const SizedBox(width: 4),

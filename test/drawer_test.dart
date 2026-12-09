@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:vpn_app/controllers/connection_controller.dart';
 import 'package:vpn_app/controllers/nav_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/controllers/settings_controller.dart';
@@ -16,6 +17,7 @@ import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 import 'package:vpn_app/theme/app_theme.dart';
 
+import 'fake_vpn_engine.dart';
 import 'vpngate_parse_test.dart';
 
 void main() {
@@ -53,7 +55,14 @@ void main() {
     Get.put<ServerController>(controller);
     Get.put<NavController>(NavController());
     Get.put<ThemeController>(ThemeController());
+    final connection = ConnectionController(
+      engine: FakeVpnEngine(),
+      servers: controller,
+      settings: settings,
+    );
+    Get.put<ConnectionController>(connection);
     controller.onInit();
+    connection.onInit();
 
     await tester.pumpWidget(
       const GetMaterialApp(home: MainScreen()),
@@ -126,6 +135,10 @@ void main() {
     expect(settings.killSwitch.value, true);
     expect(GetStorage().read<bool>('kill_switch'), true);
 
+    // Turning the kill switch on adds the "Open system VPN
+    // settings" tile, so scroll to reach Auto-connect.
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Auto-connect'));
     await tester.pumpAndSettle();
     expect(settings.autoConnect.value, true);

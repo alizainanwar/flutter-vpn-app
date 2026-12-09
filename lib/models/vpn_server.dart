@@ -22,7 +22,7 @@ class VpnServer {
   final String countryCode; // e.g. JP
   final int sessions;
   final int uptimeMs;
-  final String configBase64; // OpenVPN config, base64 — used on Day 2
+  final String configBase64; // OpenVPN config, base64 — used by the OpenVPN engine
 
   String get speedText {
     if (speedBps >= 1000000000) {

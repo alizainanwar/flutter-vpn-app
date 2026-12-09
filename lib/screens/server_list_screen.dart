@@ -124,7 +124,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
           _DetailRow(AppStrings.uptime, server.uptimeText),
           const SizedBox(height: 12),
           Text(
-            AppStrings.connectComesDay2,
+            AppStrings.tapToConnect,
             style: TextStyle(color: AppColors.muted),
           ),
         ],

@@ -17,6 +17,7 @@ dependencies:
   circle_flags: ^5.0.1
   url_launcher: ^6.3.3
   share_plus: ^11.0.0
+  openvpn_flutter: ^2.0.2
 
 dev_dependencies:
   flutter_test:
