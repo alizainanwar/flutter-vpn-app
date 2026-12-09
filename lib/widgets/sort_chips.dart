@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/server_controller.dart';
+import '../theme/app_theme.dart';
 
 /// Sort picker chips: Fastest / Lowest ping / Country.
+/// Selected chip is a solid neon pill with dark text.
 class SortChips extends StatelessWidget {
   const SortChips({
     super.key,
@@ -17,7 +19,7 @@ class SortChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: ServerSort.values.map((mode) {
           final isSelected = mode == selected;
@@ -30,10 +32,12 @@ class SortChips extends StatelessWidget {
                 ServerSort.name => 'Country A–Z',
               }),
               selected: isSelected,
-              selectedColor: const Color(0xFF22C55E),
-              backgroundColor: const Color(0xFF16213A),
+              selectedColor: AppColors.neon,
+              backgroundColor: AppColors.surface,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xFF9AA5B1),
+                color: isSelected ? AppColors.onNeon : AppColors.muted,
                 fontWeight: FontWeight.w600,
               ),
               onSelected: (_) => onSelected(mode),

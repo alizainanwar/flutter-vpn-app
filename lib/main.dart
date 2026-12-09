@@ -3,7 +3,8 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'bindings/app_binding.dart';
-import 'screens/server_list_screen.dart';
+import 'screens/main_screen.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,13 +23,13 @@ class VpnApp extends StatelessWidget {
       initialBinding: AppBinding(),
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0B1220),
+        scaffoldBackgroundColor: AppColors.background,
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF22C55E),
-          surface: Color(0xFF16213A),
+          primary: AppColors.neon,
+          surface: AppColors.surface,
         ),
       ),
-      home: const ServerListScreen(),
+      home: const MainScreen(),
     );
   }
 }

@@ -22,6 +22,11 @@ class ServerController extends GetxController {
   final searchQuery = ''.obs;
   final sort = ServerSort.fastest.obs;
   final favorites = <String>{}.obs;
+  final showFavoritesOnly = false.obs;
+
+  /// Server the Home screen shows as current. Null until one is picked;
+  /// [currentServer] falls back to the first visible server.
+  final selectedServer = Rxn<VpnServer>();
 
   @override
   void onInit() {
@@ -36,6 +41,11 @@ class ServerController extends GetxController {
     try {
       final list = await _service.fetchServers();
       servers.assignAll(list);
+      final selected = selectedServer.value;
+      if (selected != null &&
+          !list.any((s) => s.hostname == selected.hostname)) {
+        selectedServer.value = null;
+      }
       if (list.isEmpty) {
         errorMessage.value = 'No servers found right now. Try again.';
       }
@@ -50,6 +60,17 @@ class ServerController extends GetxController {
   void setSearch(String value) => searchQuery.value = value.trim();
 
   void setSort(ServerSort value) => sort.value = value;
+
+  void selectServer(VpnServer server) => selectedServer.value = server;
+
+  /// The server shown on the Home screen: the picked one, or the first
+  /// visible server. Null while nothing is loaded.
+  VpnServer? get currentServer {
+    final selected = selectedServer.value;
+    if (selected != null) return selected;
+    final visible = visibleServers;
+    return visible.isEmpty ? null : visible.first;
+  }
 
   bool isFavorite(String hostname) => favorites.contains(hostname);
 
@@ -66,7 +87,7 @@ class ServerController extends GetxController {
   /// and pass the plain list down, never read observables inside ListView.
   List<VpnServer> get visibleServers {
     final query = searchQuery.value.toLowerCase();
-    final filtered = query.isEmpty
+    var filtered = query.isEmpty
         ? servers.toList()
         : servers.where((s) {
             return s.country.toLowerCase().contains(query) ||
@@ -74,6 +95,12 @@ class ServerController extends GetxController {
                 s.hostname.toLowerCase().contains(query) ||
                 s.ip.contains(query);
           }).toList();
+
+    if (showFavoritesOnly.value) {
+      filtered = filtered
+          .where((s) => favorites.contains(s.hostname))
+          .toList();
+    }
 
     switch (sort.value) {
       case ServerSort.fastest:

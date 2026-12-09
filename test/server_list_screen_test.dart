@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:vpn_app/controllers/nav_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
-import 'package:vpn_app/screens/server_list_screen.dart';
+import 'package:vpn_app/screens/main_screen.dart';
 import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 
@@ -14,30 +15,89 @@ void main() {
   setUp(() => Get.testMode = true);
   tearDown(() => Get.reset());
 
-  testWidgets('shows servers, search and the Day 2 note', (tester) async {
+  Future<void> pumpApp(WidgetTester tester) async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final controller = ServerController(
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
     );
     Get.put<ServerController>(controller);
+    Get.put<NavController>(NavController());
     controller.onInit();
 
     await tester.pumpWidget(
-      const GetMaterialApp(home: ServerListScreen()),
+      const GetMaterialApp(home: MainScreen()),
     );
     await tester.pumpAndSettle();
+  }
 
-    expect(find.text('VPN'), findsOneWidget);
+  testWidgets('server tab lists servers, sections and search',
+      (tester) async {
+    await pumpApp(tester);
+
+    // Home tab first.
+    expect(find.text('Disconnected'), findsOneWidget);
+
+    // Go to the Servers tab.
+    await tester.tap(find.byTooltip('Servers'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Server'), findsOneWidget);
+    expect(find.text('Countries'), findsOneWidget);
+    expect(find.text('Free use for you'), findsOneWidget);
     expect(find.text('Japan'), findsWidgets);
     expect(find.text('Germany'), findsOneWidget);
-    expect(find.text('Pick a server. Connect comes on Day 2.'), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextField),
-      'germany',
-    );
+    // The "Pro Server use" section sits below the list — scroll to it.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('Pro Server use'), findsOneWidget);
+
+    // Scroll back to the top before searching.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'germany');
     await tester.pump();
+    expect(find.text('Germany'), findsOneWidget);
+    expect(find.text('Japan'), findsNothing);
+  });
+
+  testWidgets('tapping a server shows detail and Set as current',
+      (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byTooltip('Servers'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Germany'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set as current'), findsOneWidget);
+    expect(find.text('203.0.113.5'), findsOneWidget);
+
+    await tester.tap(find.text('Set as current'));
+    await tester.pumpAndSettle();
+
+    // Back on Home, the picked server is the current one.
+    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('Germany'), findsOneWidget);
+  });
+
+  testWidgets('favorite star toggles and Favorites tab filters',
+      (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byTooltip('Servers'));
+    await tester.pumpAndSettle();
+
+    // Favorite the Germany server (its tile's star).
+    await tester.tap(find.byIcon(Icons.star_border).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Favorites'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Favorites only'), findsOneWidget);
     expect(find.text('Germany'), findsOneWidget);
     expect(find.text('Japan'), findsNothing);
   });

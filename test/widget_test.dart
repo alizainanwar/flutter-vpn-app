@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:vpn_app/controllers/nav_controller.dart';
+import 'package:vpn_app/controllers/server_controller.dart';
+import 'package:vpn_app/screens/main_screen.dart';
+import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/vpngate_service.dart';
 
-import 'package:vpn_app/main.dart';
+import 'vpngate_parse_test.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUp(() => Get.testMode = true);
+  tearDown(() => Get.reset());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('app smoke test: home screen loads', (tester) async {
+    final client = MockClient((_) async => http.Response(sampleCsv, 200));
+    final controller = ServerController(
+      service: VpnGateService(client: client),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    Get.put<ServerController>(controller);
+    Get.put<NavController>(NavController());
+    controller.onInit();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpWidget(
+      const GetMaterialApp(home: MainScreen()),
+    );
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('00:00:00'), findsOneWidget);
   });
 }

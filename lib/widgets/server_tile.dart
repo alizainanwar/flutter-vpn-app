@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../models/vpn_server.dart';
+import '../theme/app_theme.dart';
+import 'country_flag.dart';
+import 'signal_bars.dart';
 
-/// One row in the server list: country, IP, ping, speed, sessions.
+/// One row in the server list, matching the reference design:
+/// circular flag, country + location, signal bars, favorite star.
 class ServerTile extends StatelessWidget {
   const ServerTile({
     super.key,
@@ -18,81 +22,79 @@ class ServerTile extends StatelessWidget {
   final VoidCallback onTap;
 
   Color _pingColor(int ping) {
-    if (ping <= 50) return const Color(0xFF22C55E);
-    if (ping <= 150) return const Color(0xFFF59E0B);
-    return const Color(0xFFEF4444);
+    if (ping <= 50) return AppColors.neon;
+    if (ping <= 150) return AppColors.amber;
+    return AppColors.danger;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: const Color(0xFF16213A),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: ListTile(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 6,
-        ),
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFF22C55E),
-          child: Text(
-            server.countryCode.isEmpty
-                ? '?'
-                : server.countryCode.substring(0, 1).toUpperCase(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        title: Text(
-          server.country,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        subtitle: Text(
-          '${server.ip}  •  ${server.sessions} sessions  •  up ${server.uptimeText}',
-          style: const TextStyle(color: Color(0xFF9AA5B1)),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  server.speedText,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              CountryFlag(countryCode: server.countryCode, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      server.country,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${server.ip}  •  ${server.sessions} sessions  •  up ${server.uptimeText}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${server.ping} ms',
-                  style: TextStyle(
-                    color: _pingColor(server.ping),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              onPressed: onFavorite,
-              icon: Icon(
-                isFavorite ? Icons.star : Icons.star_border,
-                color: isFavorite
-                    ? const Color(0xFFF59E0B)
-                    : const Color(0xFF9AA5B1),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  SignalBars(ping: server.ping),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${server.ping} ms',
+                    style: TextStyle(
+                      color: _pingColor(server.ping),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                onPressed: onFavorite,
+                icon: Icon(
+                  isFavorite ? Icons.star : Icons.star_border,
+                  color: isFavorite ? AppColors.star : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
