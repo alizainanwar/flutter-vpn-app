@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/server_controller.dart';
+import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 
 /// Sort picker chips: Fastest / Lowest ping / Country.
@@ -27,9 +28,9 @@ class SortChips extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
               label: Text(switch (mode) {
-                ServerSort.fastest => 'Fastest',
-                ServerSort.lowestPing => 'Lowest ping',
-                ServerSort.name => 'Country A–Z',
+                ServerSort.fastest => AppStrings.fastest,
+                ServerSort.lowestPing => AppStrings.lowestPing,
+                ServerSort.name => AppStrings.countryAZ,
               }),
               selected: isSelected,
               selectedColor: AppColors.neon,

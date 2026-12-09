@@ -75,6 +75,10 @@ void main() {
     expect(find.text('Dark theme'), findsOneWidget);
     expect(find.text('Kill switch'), findsOneWidget);
     expect(find.text('Auto-connect'), findsOneWidget);
+    // The Language section sits between Appearance and Connection now,
+    // so Favorites first starts below the fold — scroll to it.
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(find.text('Favorites first'), findsOneWidget);
     // The drawer scrolls: lower items are built once scrolled into view.
     await tester.drag(find.byType(ListView), const Offset(0, -400));
@@ -151,6 +155,9 @@ void main() {
     expect(controller.visibleServers.first.country, 'Japan');
 
     await openDrawer(tester);
+    // Favorites first sits below the Language section now — scroll to it.
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Favorites first'));
     await tester.pumpAndSettle();
 

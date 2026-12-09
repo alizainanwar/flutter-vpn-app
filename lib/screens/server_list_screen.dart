@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
+import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/about_dialog.dart';
 import '../widgets/country_flag.dart';
@@ -21,7 +22,7 @@ class ServerListScreen extends StatelessWidget {
     final controller = Get.find<ServerController>();
     final nav = Get.find<NavController>();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -32,7 +33,7 @@ class ServerListScreen extends StatelessWidget {
                 onChanged: controller.setSearch,
                 style: TextStyle(color: AppColors.text),
                 decoration: InputDecoration(
-                  hintText: 'Search…',
+                  hintText: AppStrings.searchHint,
                   hintStyle: TextStyle(color: AppColors.muted),
                   prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   suffixIcon: IconButton(
@@ -40,7 +41,7 @@ class ServerListScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content:
-                            Text('Voice search is not available yet.'),
+                            Text(AppStrings.voiceSearchNotAvailable),
                         backgroundColor: AppColors.surface,
                       ),
                     ),
@@ -70,18 +71,16 @@ class ServerListScreen extends StatelessWidget {
                   case ServerTab.countries:
                     return _CountriesTab(controller: controller);
                   case ServerTab.devices:
-                    return const _EmptyTab(
+                    return _EmptyTab(
                       icon: Icons.devices,
-                      title: 'No devices linked yet',
-                      message:
-                          'Link a device when you connect — coming on Day 2.',
+                      title: AppStrings.noDevicesYet,
+                      message: AppStrings.linkDeviceMessage,
                     );
                   case ServerTab.specialty:
-                    return const _EmptyTab(
+                    return _EmptyTab(
                       icon: Icons.star_border,
-                      title: 'No specialty servers',
-                      message:
-                          'Specialty servers are not in the free list.',
+                      title: AppStrings.noSpecialtyServers,
+                      message: AppStrings.specialtyMessage,
                     );
                 }
               }),
@@ -118,14 +117,14 @@ void showServerDetail(BuildContext context, VpnServer server) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _DetailRow('IP', server.ip),
-          _DetailRow('Ping', '${server.ping} ms'),
-          _DetailRow('Speed', server.speedText),
-          _DetailRow('Sessions', '${server.sessions}'),
-          _DetailRow('Uptime', server.uptimeText),
+          _DetailRow(AppStrings.ip, server.ip),
+          _DetailRow(AppStrings.ping, '${server.ping} ms'),
+          _DetailRow(AppStrings.speed, server.speedText),
+          _DetailRow(AppStrings.sessions, '${server.sessions}'),
+          _DetailRow(AppStrings.uptime, server.uptimeText),
           const SizedBox(height: 12),
           Text(
-            'Connect comes on Day 2.',
+            AppStrings.connectComesDay2,
             style: TextStyle(color: AppColors.muted),
           ),
         ],
@@ -134,7 +133,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
-            'Close',
+            AppStrings.close,
             style: TextStyle(color: AppColors.muted),
           ),
         ),
@@ -148,7 +147,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
             backgroundColor: AppColors.neon,
             foregroundColor: AppColors.onNeon,
           ),
-          child: Text('Set as current'),
+          child: Text(AppStrings.setAsCurrent),
         ),
       ],
     ),
@@ -172,7 +171,7 @@ class _Header extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              'Server',
+              AppStrings.server,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.text,
@@ -205,9 +204,9 @@ class _Tabs extends StatelessWidget {
         children: ServerTab.values.map((tab) {
           final isSelected = tab == selected;
           final label = switch (tab) {
-            ServerTab.countries => 'Countries',
-            ServerTab.devices => 'Devices',
-            ServerTab.specialty => 'Specialty',
+            ServerTab.countries => AppStrings.countries,
+            ServerTab.devices => AppStrings.devices,
+            ServerTab.specialty => AppStrings.specialty,
           };
           return Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -282,8 +281,8 @@ class _CountriesTab extends StatelessWidget {
               return Center(
                 child: Text(
                   favoritesOnly
-                      ? 'No favorites yet — tap the star on a server.'
-                      : 'No servers match your search.',
+                      ? AppStrings.noFavoritesYet
+                      : AppStrings.noServersMatch,
                   style: TextStyle(color: AppColors.muted),
                 ),
               );
@@ -305,8 +304,8 @@ class _CountriesTab extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SliverToBoxAdapter(
-                    child: _SectionHeader('Free use for you'),
+                  SliverToBoxAdapter(
+                    child: _SectionHeader(AppStrings.freeUseForYou),
                   ),
                   SliverList.builder(
                     itemCount: servers.length,
@@ -321,11 +320,11 @@ class _CountriesTab extends StatelessWidget {
                       );
                     },
                   ),
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _SectionHeader('Pro Server use'),
+                        _SectionHeader(AppStrings.proServerUse),
                         _ProCard(),
                         SizedBox(height: 24),
                       ],
@@ -384,7 +383,7 @@ class _FavoritesBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Favorites only',
+              AppStrings.favoritesOnly,
               style: TextStyle(
                 color: AppColors.text,
                 fontWeight: FontWeight.w600,
@@ -419,7 +418,7 @@ class _ProCard extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Pro servers need a subscription and are not part of the free list.',
+              AppStrings.proCard,
               style: TextStyle(color: AppColors.muted),
             ),
           ),
@@ -529,7 +528,7 @@ class _ErrorView extends StatelessWidget {
                 backgroundColor: AppColors.neon,
                 foregroundColor: AppColors.onNeon,
               ),
-              child: Text('Try again'),
+              child: Text(AppStrings.tryAgain),
             ),
           ],
         ),

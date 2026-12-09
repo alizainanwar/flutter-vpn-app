@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../controllers/language_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
+import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import 'about_dialog.dart';
 
@@ -23,7 +25,7 @@ class AppDrawer extends StatelessWidget {
     if (!await launchUrl(uri)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Email the admin: $_adminEmail')),
+          SnackBar(content: Text(AppStrings.emailAdmin(_adminEmail))),
         );
       }
     }
@@ -48,7 +50,8 @@ class AppDrawer extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text('Close', style: TextStyle(color: AppColors.neon)),
+            child: Text(AppStrings.close,
+                style: TextStyle(color: AppColors.neon)),
           ),
         ],
       ),
@@ -59,8 +62,13 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Get.find<ThemeController>();
     final settings = Get.find<SettingsController>();
+    // Guarded: older tests pump the drawer without a LanguageController.
+    final language = Get.isRegistered<LanguageController>()
+        ? Get.find<LanguageController>()
+        : null;
     return Obx(() {
       final dark = theme.isDark.value;
+      final lang = language?.language.value;
       final killSwitch = settings.killSwitch.value;
       final autoConnect = settings.autoConnect.value;
       final protocol = settings.protocol.value;
@@ -93,28 +101,52 @@ class AppDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            _sectionTitle('Appearance'),
+            _sectionTitle(AppStrings.appearance),
             SwitchListTile(
               title: Text(
-                'Dark theme',
+                AppStrings.darkTheme,
                 style: TextStyle(color: AppColors.text),
               ),
               subtitle: Text(
-                dark ? 'Dark' : 'Light',
+                dark ? AppStrings.dark : AppStrings.light,
                 style: TextStyle(color: AppColors.muted),
               ),
               value: dark,
               activeColor: AppColors.neon,
               onChanged: theme.setDark,
             ),
-            _sectionTitle('Connection'),
+            _sectionTitle(AppStrings.language),
+            ListTile(
+              leading: Icon(Icons.language, color: AppColors.neon),
+              title: Text(
+                'English',
+                style: TextStyle(color: AppColors.text),
+              ),
+              trailing: lang == LanguageController.english
+                  ? Icon(Icons.check, color: AppColors.neon)
+                  : null,
+              onTap: () =>
+                  language?.setLanguage(LanguageController.english),
+            ),
+            ListTile(
+              leading: Icon(Icons.language, color: AppColors.neon),
+              title: Text(
+                'اردو',
+                style: TextStyle(color: AppColors.text),
+              ),
+              trailing: lang == LanguageController.urdu
+                  ? Icon(Icons.check, color: AppColors.neon)
+                  : null,
+              onTap: () => language?.setLanguage(LanguageController.urdu),
+            ),
+            _sectionTitle(AppStrings.connection),
             SwitchListTile(
               title: Text(
-                'Kill switch',
+                AppStrings.killSwitch,
                 style: TextStyle(color: AppColors.text),
               ),
               subtitle: Text(
-                'Block internet if the VPN drops',
+                AppStrings.killSwitchSub,
                 style: TextStyle(color: AppColors.muted),
               ),
               value: killSwitch,
@@ -123,11 +155,11 @@ class AppDrawer extends StatelessWidget {
             ),
             SwitchListTile(
               title: Text(
-                'Auto-connect',
+                AppStrings.autoConnect,
                 style: TextStyle(color: AppColors.text),
               ),
               subtitle: Text(
-                'Connect on app start',
+                AppStrings.autoConnectSub,
                 style: TextStyle(color: AppColors.muted),
               ),
               value: autoConnect,
@@ -136,11 +168,11 @@ class AppDrawer extends StatelessWidget {
             ),
             SwitchListTile(
               title: Text(
-                'Favorites first',
+                AppStrings.favoritesFirst,
                 style: TextStyle(color: AppColors.text),
               ),
               subtitle: Text(
-                'Show favorite servers at the top',
+                AppStrings.favoritesFirstSub,
                 style: TextStyle(color: AppColors.muted),
               ),
               value: favoritesFirst,
@@ -149,7 +181,7 @@ class AppDrawer extends StatelessWidget {
             ),
             ListTile(
               title: Text(
-                'Protocol',
+                AppStrings.protocol,
                 style: TextStyle(color: AppColors.text),
               ),
               trailing: Row(
@@ -171,11 +203,11 @@ class AppDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            _sectionTitle('Support'),
+            _sectionTitle(AppStrings.support),
             ListTile(
               leading: Icon(Icons.email, color: AppColors.neon),
               title: Text(
-                'Contact Admin',
+                AppStrings.contactAdmin,
                 style: TextStyle(color: AppColors.text),
               ),
               subtitle: Text(
@@ -187,46 +219,40 @@ class AppDrawer extends StatelessWidget {
             ListTile(
               leading: Icon(Icons.share, color: AppColors.neon),
               title: Text(
-                'Share app',
+                AppStrings.shareApp,
                 style: TextStyle(color: AppColors.text),
               ),
               onTap: _shareApp,
             ),
-            _sectionTitle('Info'),
+            _sectionTitle(AppStrings.info),
             ListTile(
               leading: Icon(Icons.privacy_tip, color: AppColors.neon),
               title: Text(
-                'Privacy Policy',
+                AppStrings.privacyPolicy,
                 style: TextStyle(color: AppColors.text),
               ),
               onTap: () => _showInfoDialog(
                 context,
-                'Privacy Policy',
-                'VPN is a free client for free public servers. The app does '
-                'not collect your browsing data. Servers are run by '
-                'volunteers, so speed and availability vary. The app only '
-                'stores your settings and favorites on your device.',
+                AppStrings.privacyPolicy,
+                AppStrings.privacyBody,
               ),
             ),
             ListTile(
               leading: Icon(Icons.help, color: AppColors.neon),
               title: Text(
-                'Help / FAQ',
+                AppStrings.helpFaq,
                 style: TextStyle(color: AppColors.text),
               ),
               onTap: () => _showInfoDialog(
                 context,
-                'Help / FAQ',
-                'Free servers: pick any server from the list — no account '
-                'needed.\n\nConnect: the Android and Windows apps connect '
-                'with OpenVPN; the web version is a preview only.\n\nStuck? '
-                'Contact the admin from the Support section.',
+                AppStrings.helpFaq,
+                AppStrings.helpBody,
               ),
             ),
             ListTile(
               leading: Icon(Icons.info, color: AppColors.neon),
               title: Text(
-                'About',
+                AppStrings.about,
                 style: TextStyle(color: AppColors.text),
               ),
               onTap: () => showVpnAboutDialog(context),

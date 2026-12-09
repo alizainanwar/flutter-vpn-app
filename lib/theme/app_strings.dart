@@ -1,0 +1,147 @@
+import 'package:get/get.dart';
+
+import '../controllers/language_controller.dart';
+
+/// Map-based app strings. Same getter pattern as AppColors: English
+/// by default, Urdu when LanguageController says so. Falls back to
+/// English when the controller is not registered yet (e.g. older
+/// widget tests). No flutter_localizations/ARB setup.
+class AppStrings {
+  AppStrings._();
+
+  static bool get _isUrdu {
+    if (!Get.isRegistered<LanguageController>()) return false;
+    return Get.find<LanguageController>().isUrdu;
+  }
+
+  // Bottom nav.
+  static String get home => _isUrdu ? 'ہوم' : 'Home';
+  static String get servers => _isUrdu ? 'سرورز' : 'Servers';
+  static String get favorites => _isUrdu ? 'پسندیدہ' : 'Favorites';
+
+  // Home.
+  static String get disconnected => _isUrdu ? 'منقطع' : 'Disconnected';
+  static String get download => _isUrdu ? 'ڈاؤن لوڈ' : 'Download';
+  static String get upload => _isUrdu ? 'اپ لوڈ' : 'Upload';
+  static String get connectLandsDay2 =>
+      _isUrdu ? 'کنیکٹ ڈے 2 پر آئے گا۔' : 'Connect lands on Day 2.';
+  static String get connectComesDay2 =>
+      _isUrdu ? 'کنیکٹ ڈے 2 میں آئے گا۔' : 'Connect comes on Day 2.';
+  static String get premium => _isUrdu ? 'پریمیم' : 'Premium';
+  static String get premiumBody => _isUrdu
+      ? 'پریمیم سرورز کے لیے سبسکرپشن چاہیے۔'
+      : 'Premium servers need a subscription.';
+  static String get loadingServers =>
+      _isUrdu ? 'سرورز لوڈ ہو رہے ہیں…' : 'Loading servers…';
+  static String get couldNotLoadServers =>
+      _isUrdu ? 'سرورز لوڈ نہیں ہو سکے۔' : 'Could not load servers.';
+  static String get retry =>
+      _isUrdu ? 'دوبارہ کوشش کریں' : 'Retry';
+  static String get noServersFound =>
+      _isUrdu ? 'کوئی سرور نہیں ملا۔' : 'No servers found.';
+
+  // Server screen.
+  static String get server => _isUrdu ? 'سرور' : 'Server';
+  static String get countries => _isUrdu ? 'ممالک' : 'Countries';
+  static String get devices => _isUrdu ? 'ڈیوائسز' : 'Devices';
+  static String get specialty => _isUrdu ? 'خصوصی' : 'Specialty';
+  static String get searchHint => _isUrdu ? 'تلاش کریں…' : 'Search…';
+  static String get voiceSearchNotAvailable => _isUrdu
+      ? 'وائس سرچ ابھی دستیاب نہیں ہے۔'
+      : 'Voice search is not available yet.';
+  static String get freeUseForYou =>
+      _isUrdu ? 'آپ کے لیے مفت' : 'Free use for you';
+  static String get proServerUse => _isUrdu ? 'پرو سرور' : 'Pro Server use';
+  static String get proCard => _isUrdu
+      ? 'پرو سرورز کے لیے سبسکرپشن چاہیے اور وہ مفت فہرست میں نہیں ہیں۔'
+      : 'Pro servers need a subscription and are not part of the free list.';
+  static String get setAsCurrent =>
+      _isUrdu ? 'موجودہ بنائیں' : 'Set as current';
+  static String get favoritesOnly =>
+      _isUrdu ? 'صرف پسندیدہ' : 'Favorites only';
+  static String get noFavoritesYet => _isUrdu
+      ? 'ابھی کوئی پسندیدہ نہیں — کسی سرور پر اسٹار دبائیں۔'
+      : 'No favorites yet — tap the star on a server.';
+  static String get noServersMatch => _isUrdu
+      ? 'آپ کی تلاش سے کوئی سرور نہیں ملا۔'
+      : 'No servers match your search.';
+  static String get noDevicesYet =>
+      _isUrdu ? 'ابھی کوئی ڈیوائس منسلک نہیں' : 'No devices linked yet';
+  static String get linkDeviceMessage => _isUrdu
+      ? 'کنیکٹ کرتے وقت ڈیوائس منسلک کریں — ڈے 2 میں آ رہا ہے۔'
+      : 'Link a device when you connect — coming on Day 2.';
+  static String get noSpecialtyServers =>
+      _isUrdu ? 'کوئی خصوصی سرور نہیں' : 'No specialty servers';
+  static String get specialtyMessage => _isUrdu
+      ? 'خصوصی سرور مفت فہرست میں نہیں ہیں۔'
+      : 'Specialty servers are not in the free list.';
+  static String get tryAgain => _isUrdu ? 'دوبارہ کوشش کریں' : 'Try again';
+
+  // Sort chips.
+  static String get fastest => _isUrdu ? 'تیز ترین' : 'Fastest';
+  static String get lowestPing => _isUrdu ? 'کم ترین پنگ' : 'Lowest ping';
+  static String get countryAZ => _isUrdu ? 'ملک ا تا ی' : 'Country A–Z';
+
+  // Server detail rows.
+  static String get ip => 'IP';
+  static String get ping => _isUrdu ? 'پنگ' : 'Ping';
+  static String get speed => _isUrdu ? 'رفتار' : 'Speed';
+  static String get sessions => _isUrdu ? 'سیشنز' : 'Sessions';
+  static String get uptime => _isUrdu ? 'اپ ٹائم' : 'Uptime';
+
+  // Drawer.
+  static String get appearance => _isUrdu ? 'ظاہری شکل' : 'Appearance';
+  static String get darkTheme => _isUrdu ? 'ڈارک تھیم' : 'Dark theme';
+  static String get light => _isUrdu ? 'لائٹ' : 'Light';
+  static String get dark => _isUrdu ? 'ڈارک' : 'Dark';
+  static String get connection => _isUrdu ? 'کنکشن' : 'Connection';
+  static String get killSwitch => _isUrdu ? 'کل سوئچ' : 'Kill switch';
+  static String get killSwitchSub => _isUrdu
+      ? 'وی پی این بند ہو تو انٹرنیٹ روک دیں'
+      : 'Block internet if the VPN drops';
+  static String get autoConnect => _isUrdu ? 'خودکار کنیکٹ' : 'Auto-connect';
+  static String get autoConnectSub =>
+      _isUrdu ? 'ایپ کھلتے ہی کنیکٹ کریں' : 'Connect on app start';
+  static String get favoritesFirst =>
+      _isUrdu ? 'پسندیدہ پہلے' : 'Favorites first';
+  static String get favoritesFirstSub => _isUrdu
+      ? 'پسندیدہ سرورز اوپر دکھائیں'
+      : 'Show favorite servers at the top';
+  static String get protocol => _isUrdu ? 'پروٹوکول' : 'Protocol';
+  static String get language => _isUrdu ? 'زبان' : 'Language';
+  static String get support => _isUrdu ? 'سپورٹ' : 'Support';
+  static String get contactAdmin =>
+      _isUrdu ? 'ایڈمن سے رابطہ' : 'Contact Admin';
+  static String get shareApp => _isUrdu ? 'ایپ شیئر کریں' : 'Share app';
+  static String get info => _isUrdu ? 'معلومات' : 'Info';
+  static String get privacyPolicy =>
+      _isUrdu ? 'پرائیویسی پالیسی' : 'Privacy Policy';
+  static String get privacyBody => _isUrdu
+      ? 'وی پی این مفت عوامی سرورز کے لیے ایک مفت کلائنٹ ہے۔ ایپ آپ کا '
+          'براؤزنگ ڈیٹا جمع نہیں کرتی۔ سرور رضاکار چلاتے ہیں، اس لیے رفتار '
+          'اور دستیابی مختلف ہو سکتی ہے۔ ایپ صرف آپ کی سیٹنگز اور پسندیدہ '
+          'چیزیں آپ کے ڈیوائس پر محفوظ کرتی ہے۔'
+      : 'VPN is a free client for free public servers. The app does '
+          'not collect your browsing data. Servers are run by '
+          'volunteers, so speed and availability vary. The app only '
+          'stores your settings and favorites on your device.';
+  static String get helpFaq => _isUrdu ? 'مدد / سوالات' : 'Help / FAQ';
+  static String get helpBody => _isUrdu
+      ? 'مفت سرورز: فہرست سے کوئی بھی سرور چنیں — کسی اکاؤنٹ کی ضرورت نہیں۔\n\n'
+          'کنیکٹ: اینڈرائیڈ اور ونڈوز ایپس اوپن وی پی این سے کنیکٹ ہوتی ہیں؛ '
+          'ویب ورژن صرف پیش نظارہ ہے۔\n\n'
+          'مسئلہ ہو؟ سپورٹ سیکشن سے ایڈمن سے رابطہ کریں۔'
+      : 'Free servers: pick any server from the list — no account '
+          'needed.\n\nConnect: the Android and Windows apps connect '
+          'with OpenVPN; the web version is a preview only.\n\nStuck? '
+          'Contact the admin from the Support section.';
+  static String get about => _isUrdu ? 'ایپ کے بارے میں' : 'About';
+  static String get aboutBody => _isUrdu
+      ? 'ورژن 1.0.0۔\nمفت سرورز شامل ہیں۔\nکنیکٹ ڈے 2 میں آئے گا۔'
+      : 'Version 1.0.0.\nFree servers included.\nConnect comes on Day 2.';
+
+  // Shared.
+  static String get close => _isUrdu ? 'بند کریں' : 'Close';
+  static String emailAdmin(String email) =>
+      _isUrdu ? 'ایڈمن کو ای میل کریں: $email' : 'Email the admin: $email';
+}

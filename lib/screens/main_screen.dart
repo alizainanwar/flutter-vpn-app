@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/nav_controller.dart';
+import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import 'home_screen.dart';
@@ -15,13 +16,18 @@ class MainScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nav = Get.find<NavController>();
+    // Scaffolds use Theme.of(context) for the background, so a theme
+    // change reaches them even without a rebuild — but the screens must
+    // NOT be const, or the const subtrees would be reused with old
+    // colors. Language changes rebuild the shell from the Obx in
+    // VpnApp (main.dart), which wraps the whole app.
     return Scaffold(
       key: nav.scaffoldKey,
       drawer: const AppDrawer(),
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Obx(() {
         final tab = nav.currentTab.value;
-        return tab == 0 ? const HomeScreen() : const ServerListScreen();
+        return tab == 0 ? HomeScreen() : ServerListScreen();
       }),
       bottomNavigationBar: Obx(() {
         final tab = nav.currentTab.value;
@@ -56,7 +62,7 @@ class _BottomNav extends StatelessWidget {
                 child: _NavItem(
                   key: const ValueKey('nav_home'),
                   icon: Icons.home,
-                  label: 'Home',
+                  label: AppStrings.home,
                   selected: currentTab == 0,
                   onTap: () => onTap(0),
                 ),
@@ -67,7 +73,7 @@ class _BottomNav extends StatelessWidget {
                 child: _NavItem(
                   key: const ValueKey('nav_servers'),
                   icon: Icons.dns,
-                  label: 'Servers',
+                  label: AppStrings.servers,
                   selected: currentTab == 1,
                   onTap: () => onTap(1),
                 ),
@@ -78,7 +84,7 @@ class _BottomNav extends StatelessWidget {
                 child: _NavItem(
                   key: const ValueKey('nav_favorites'),
                   icon: Icons.star,
-                  label: 'Favorites',
+                  label: AppStrings.favorites,
                   selected: currentTab == 2,
                   onTap: () => onTap(2),
                 ),

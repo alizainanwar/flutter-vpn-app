@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
+import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/about_dialog.dart';
 import '../widgets/country_flag.dart';
@@ -21,7 +22,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<ServerController>();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Obx(() {
           final current = controller.currentServer;
@@ -70,7 +71,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Disconnected',
+                                AppStrings.disconnected,
                                 style: TextStyle(
                                   color: AppColors.muted,
                                   fontWeight: FontWeight.w600,
@@ -94,14 +95,14 @@ class HomeScreen extends StatelessWidget {
                           onTap: () =>
                               ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Connect comes on Day 2.'),
+                              content: Text(AppStrings.connectComesDay2),
                               backgroundColor: AppColors.surface,
                             ),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Connect lands on Day 2.',
+                          AppStrings.connectLandsDay2,
                           style: TextStyle(color: AppColors.muted),
                         ),
                       ],
@@ -109,20 +110,20 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 8, 24, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _Speed(
                       icon: Icons.arrow_downward,
-                      label: 'Download',
+                      label: AppStrings.download,
                       value: '0.00 MBp/s',
                     ),
-                    SizedBox(width: 56),
+                    const SizedBox(width: 56),
                     _Speed(
                       icon: Icons.arrow_upward,
-                      label: 'Upload',
+                      label: AppStrings.upload,
                       value: '0.00 MBp/s',
                     ),
                   ],
@@ -162,7 +163,7 @@ class _TopBar extends StatelessWidget {
                   Icon(Icons.star, size: 14, color: AppColors.star),
                   SizedBox(width: 4),
                   Text(
-                    'Premium',
+                    AppStrings.premium,
                     style: TextStyle(
                       color: AppColors.text,
                       fontWeight: FontWeight.w600,
@@ -223,7 +224,7 @@ class _CurrentServerCard extends StatelessWidget {
             ),
             SizedBox(width: 12),
             Text(
-              'Loading servers…',
+              AppStrings.loadingServers,
               style: TextStyle(color: AppColors.muted),
             ),
           ],
@@ -234,14 +235,14 @@ class _CurrentServerCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Could not load servers.',
+                AppStrings.couldNotLoadServers,
                 style: TextStyle(color: AppColors.text),
               ),
             ),
             TextButton(
               onPressed: onRetry,
               child: Text(
-                'Retry',
+                AppStrings.retry,
                 style: TextStyle(color: AppColors.neon),
               ),
             ),
@@ -249,7 +250,7 @@ class _CurrentServerCard extends StatelessWidget {
         );
       }
       return Text(
-        'No servers found.',
+        AppStrings.noServersFound,
         style: TextStyle(color: AppColors.muted),
       );
     }

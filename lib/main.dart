@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'bindings/app_binding.dart';
+import 'controllers/language_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'screens/main_screen.dart';
 import 'theme/app_theme.dart';
@@ -11,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   Get.put(ThemeController());
+  Get.put(LanguageController());
   runApp(const VpnApp());
 }
 
@@ -37,14 +39,22 @@ class VpnApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Get.find<ThemeController>();
+    final language = Get.find<LanguageController>();
+    // Both observables are read here so the whole app rebuilds when
+    // the theme or the language changes. MainScreen must NOT be const,
+    // or the const subtree would be reused and keep the old theme.
     return Obx(
-      () => GetMaterialApp(
-        title: 'VPN',
-        debugShowCheckedModeBanner: false,
-        initialBinding: AppBinding(),
-        theme: _theme(theme.isDark.value),
-        home: const MainScreen(),
-      ),
+      () {
+        theme.isDark.value;
+        language.language.value;
+        return GetMaterialApp(
+          title: 'VPN',
+          debugShowCheckedModeBanner: false,
+          initialBinding: AppBinding(),
+          theme: _theme(theme.isDark.value),
+          home: MainScreen(),
+        );
+      },
     );
   }
 }
