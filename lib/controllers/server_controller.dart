@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../controllers/settings_controller.dart';
@@ -64,6 +66,18 @@ class ServerController extends GetxController {
   }
 
   void setSearch(String value) => searchQuery.value = value.trim();
+
+  Timer? _searchDebounce;
+
+  /// Debounced search for the search field: typing re-filters only
+  /// 300 ms after the last keystroke, so the list is not re-laid-out
+  /// on every keystroke. [setSearch] stays immediate for direct use.
+  void setSearchDebounced(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      setSearch(value);
+    });
+  }
 
   void setSort(ServerSort value) => sort.value = value;
 

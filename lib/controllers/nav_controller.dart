@@ -23,11 +23,15 @@ class NavController extends GetxController {
 
   void goServers() {
     Get.find<ServerController>().showFavoritesOnly.value = false;
+    // Always land on the main list — a stale Devices/Specialty tab
+    // from the last visit would otherwise greet the user instead.
+    serverTab.value = ServerTab.countries;
     currentTab.value = 1;
   }
 
   void goFavorites() {
     Get.find<ServerController>().showFavoritesOnly.value = true;
+    serverTab.value = ServerTab.countries;
     currentTab.value = 2;
   }
 

@@ -58,7 +58,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'germany');
-    await tester.pump();
+    // Search is debounced (300 ms) — advance past it.
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Germany'), findsOneWidget);
     expect(find.text('Japan'), findsNothing);
   });

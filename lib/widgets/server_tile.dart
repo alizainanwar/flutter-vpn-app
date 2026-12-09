@@ -50,6 +50,8 @@ class ServerTile extends StatelessWidget {
                   children: [
                     Text(
                       server.country,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 16,

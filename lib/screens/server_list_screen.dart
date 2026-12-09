@@ -30,7 +30,7 @@ class ServerListScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: TextField(
-                onChanged: controller.setSearch,
+                onChanged: controller.setSearchDebounced,
                 style: TextStyle(color: AppColors.text),
                 decoration: InputDecoration(
                   hintText: AppStrings.searchHint,
@@ -198,7 +198,10 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    // Horizontal scroll: the three tabs do not fit side by side on
+    // narrow phones (320 px), so they scroll instead of overflowing.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: ServerTab.values.map((tab) {

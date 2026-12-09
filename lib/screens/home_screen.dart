@@ -112,21 +112,27 @@ class HomeScreen extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _Speed(
-                      icon: Icons.arrow_downward,
-                      label: AppStrings.download,
-                      value: '0.00 MBp/s',
-                    ),
-                    const SizedBox(width: 56),
-                    _Speed(
-                      icon: Icons.arrow_upward,
-                      label: AppStrings.upload,
-                      value: '0.00 MBp/s',
-                    ),
-                  ],
+                // Scale down on very narrow screens (or wide fonts) so
+                // the pair always stays on one centred line.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _Speed(
+                        icon: Icons.arrow_downward,
+                        label: AppStrings.download,
+                        value: '0.00 MBp/s',
+                      ),
+                      const SizedBox(width: 56),
+                      _Speed(
+                        icon: Icons.arrow_upward,
+                        label: AppStrings.upload,
+                        value: '0.00 MBp/s',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -264,6 +270,8 @@ class _CurrentServerCard extends StatelessWidget {
             children: [
               Text(
                 current.country,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 17,
@@ -273,6 +281,8 @@ class _CurrentServerCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${current.ip}  •  Virtual',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ],
