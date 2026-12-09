@@ -1,11 +1,11 @@
 # VPN
 
-Free VPN client for Android. Browse free VPNGate servers by country, check
+Free VPN client for Android. Browse free servers by country, check
 speed and ping, and pick a server to connect to.
 
 ## Features
 
-- Live server list from VPNGate (free, no account or key needed)
+- Live server list (free, no account or key needed)
 - Search by country, hostname or IP
 - Sort by fastest speed or lowest ping
 - Favorite servers, saved on your device

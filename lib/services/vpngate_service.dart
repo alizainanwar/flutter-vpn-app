@@ -2,7 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/vpn_server.dart';
 
-/// Fetches the free server list from VPNGate. No API key needed.
+/// Fetches the free server list. No API key needed.
 class VpnGateService {
   VpnGateService({http.Client? client}) : _client = client ?? http.Client();
 

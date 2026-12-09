@@ -14,7 +14,7 @@ void showVpnAboutDialog(BuildContext context) {
         style: TextStyle(color: AppColors.text),
       ),
       content: const Text(
-        'Version 1.0.0.\nFree servers by VPNGate.\nConnect comes on Day 2.',
+        'Version 1.0.0.\nFree servers included.\nConnect comes on Day 2.',
         style: TextStyle(color: AppColors.muted),
       ),
       actions: [
@@ -40,7 +40,7 @@ void showPremiumInfoDialog(BuildContext context) {
         style: TextStyle(color: AppColors.text),
       ),
       content: const Text(
-        'Premium servers are not part of the free VPNGate list.',
+        'Premium servers need a subscription.',
         style: TextStyle(color: AppColors.muted),
       ),
       actions: [

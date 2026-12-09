@@ -1,5 +1,5 @@
 name: vpn_app
-description: "Free VPN client - browse free VPNGate servers by country."
+description: "Free VPN client - browse free servers by country."
 publish_to: 'none'
 version: 1.0.0+1
 

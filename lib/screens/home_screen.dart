@@ -43,7 +43,8 @@ class HomeScreen extends StatelessWidget {
               ),
               Expanded(
                 child: Center(
-                  child: SingleChildScrollView(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [

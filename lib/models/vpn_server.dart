@@ -1,4 +1,4 @@
-/// A free VPN server from the VPNGate list.
+/// A free VPN server from the server list.
 class VpnServer {
   const VpnServer({
     required this.hostname,
@@ -77,7 +77,7 @@ class VpnServer {
   }
 }
 
-/// Parses the whole VPNGate CSV body into servers, skipping the
+/// Parses the whole server-list CSV body into servers, skipping the
 /// `*vpn_servers` marker line, the `#` header line and blank lines.
 List<VpnServer> parseVpnGateCsv(String csv) {
   final servers = <VpnServer>[];

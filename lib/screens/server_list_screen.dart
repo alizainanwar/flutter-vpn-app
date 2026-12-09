@@ -81,7 +81,7 @@ class ServerListScreen extends StatelessWidget {
                       icon: Icons.star_border,
                       title: 'No specialty servers',
                       message:
-                          'Specialty servers are not in the free VPNGate list.',
+                          'Specialty servers are not in the free list.',
                     );
                 }
               }),
@@ -118,7 +118,6 @@ void showServerDetail(BuildContext context, VpnServer server) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _DetailRow('Hostname', server.hostname),
           _DetailRow('IP', server.ip),
           _DetailRow('Ping', '${server.ping} ms'),
           _DetailRow('Speed', server.speedText),
@@ -420,7 +419,7 @@ class _ProCard extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Pro servers need a subscription and are not part of the free VPNGate list.',
+              'Pro servers need a subscription and are not part of the free list.',
               style: TextStyle(color: AppColors.muted),
             ),
           ),
