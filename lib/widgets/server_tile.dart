@@ -50,7 +50,7 @@ class ServerTile extends StatelessWidget {
                   children: [
                     Text(
                       server.country,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -61,7 +61,7 @@ class ServerTile extends StatelessWidget {
                       '${server.ip}  •  ${server.sessions} sessions  •  up ${server.uptimeText}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 12,
                       ),

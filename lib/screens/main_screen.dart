@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/nav_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 import 'home_screen.dart';
 import 'server_list_screen.dart';
 
@@ -15,6 +16,8 @@ class MainScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final nav = Get.find<NavController>();
     return Scaffold(
+      key: nav.scaffoldKey,
+      drawer: const AppDrawer(),
       backgroundColor: AppColors.background,
       body: Obx(() {
         final tab = nav.currentTab.value;
@@ -134,7 +137,7 @@ class _NavItem extends StatelessWidget {
                   child: Text(
                     label,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.onNeon,
                       fontWeight: FontWeight.bold,
                     ),

@@ -30,21 +30,21 @@ class ServerListScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: TextField(
                 onChanged: controller.setSearch,
-                style: const TextStyle(color: AppColors.text),
+                style: TextStyle(color: AppColors.text),
                 decoration: InputDecoration(
                   hintText: 'Search…',
-                  hintStyle: const TextStyle(color: AppColors.muted),
-                  prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                  hintStyle: TextStyle(color: AppColors.muted),
+                  prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   suffixIcon: IconButton(
                     onPressed: () =>
                         ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content:
                             Text('Voice search is not available yet.'),
                         backgroundColor: AppColors.surface,
                       ),
                     ),
-                    icon: const Icon(Icons.mic, color: AppColors.muted),
+                    icon: Icon(Icons.mic, color: AppColors.muted),
                   ),
                   filled: true,
                   fillColor: AppColors.surface,
@@ -109,7 +109,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
           Expanded(
             child: Text(
               server.country,
-              style: const TextStyle(color: AppColors.text),
+              style: TextStyle(color: AppColors.text),
             ),
           ),
         ],
@@ -124,7 +124,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
           _DetailRow('Sessions', '${server.sessions}'),
           _DetailRow('Uptime', server.uptimeText),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Connect comes on Day 2.',
             style: TextStyle(color: AppColors.muted),
           ),
@@ -133,7 +133,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
+          child: Text(
             'Close',
             style: TextStyle(color: AppColors.muted),
           ),
@@ -148,7 +148,7 @@ void showServerDetail(BuildContext context, VpnServer server) {
             backgroundColor: AppColors.neon,
             foregroundColor: AppColors.onNeon,
           ),
-          child: const Text('Set as current'),
+          child: Text('Set as current'),
         ),
       ],
     ),
@@ -168,9 +168,9 @@ class _Header extends StatelessWidget {
         children: [
           IconButton(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, color: AppColors.text),
+            icon: Icon(Icons.arrow_back, color: AppColors.text),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
               'Server',
               textAlign: TextAlign.center,
@@ -183,7 +183,7 @@ class _Header extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => showVpnAboutDialog(context),
-            icon: const Icon(Icons.settings, color: AppColors.text),
+            icon: Icon(Icons.settings, color: AppColors.text),
           ),
         ],
       ),
@@ -268,7 +268,7 @@ class _CountriesTab extends StatelessWidget {
             final favoritesOnly = controller.showFavoritesOnly.value;
 
             if (isLoading && servers.isEmpty) {
-              return const Center(
+              return Center(
                 child: CircularProgressIndicator(color: AppColors.neon),
               );
             }
@@ -284,7 +284,7 @@ class _CountriesTab extends StatelessWidget {
                   favoritesOnly
                       ? 'No favorites yet — tap the star on a server.'
                       : 'No servers match your search.',
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: AppColors.muted),
                 ),
               );
             }
@@ -355,7 +355,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.muted,
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -382,7 +382,7 @@ class _FavoritesBanner extends StatelessWidget {
         children: [
           const Icon(Icons.star, size: 16, color: AppColors.star),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'Favorites only',
               style: TextStyle(
@@ -393,7 +393,7 @@ class _FavoritesBanner extends StatelessWidget {
           ),
           GestureDetector(
             onTap: onClear,
-            child: const Icon(Icons.close, size: 18, color: AppColors.muted),
+            child: Icon(Icons.close, size: 18, color: AppColors.muted),
           ),
         ],
       ),
@@ -413,7 +413,7 @@ class _ProCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.lock, color: AppColors.muted),
           SizedBox(width: 12),
@@ -452,7 +452,7 @@ class _EmptyTab extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.text,
                 fontWeight: FontWeight.bold,
               ),
@@ -461,7 +461,7 @@ class _EmptyTab extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
           ],
         ),
@@ -486,13 +486,13 @@ class _DetailRow extends StatelessWidget {
             width: 90,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(color: AppColors.text),
+              style: TextStyle(color: AppColors.text),
             ),
           ),
         ],
@@ -515,12 +515,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
+            Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.text),
+              style: TextStyle(color: AppColors.text),
             ),
             const SizedBox(height: 12),
             ElevatedButton(
@@ -529,7 +529,7 @@ class _ErrorView extends StatelessWidget {
                 backgroundColor: AppColors.neon,
                 foregroundColor: AppColors.onNeon,
               ),
-              child: const Text('Try again'),
+              child: Text('Try again'),
             ),
           ],
         ),

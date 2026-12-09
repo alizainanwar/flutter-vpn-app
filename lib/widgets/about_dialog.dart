@@ -9,18 +9,18 @@ void showVpnAboutDialog(BuildContext context) {
     context: context,
     builder: (_) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text(
+      title: Text(
         'VPN',
         style: TextStyle(color: AppColors.text),
       ),
-      content: const Text(
+      content: Text(
         'Version 1.0.0.\nFree servers included.\nConnect comes on Day 2.',
         style: TextStyle(color: AppColors.muted),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
+          child: Text(
             'Close',
             style: TextStyle(color: AppColors.neon),
           ),
@@ -35,18 +35,18 @@ void showPremiumInfoDialog(BuildContext context) {
     context: context,
     builder: (_) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text(
+      title: Text(
         'Premium',
         style: TextStyle(color: AppColors.text),
       ),
-      content: const Text(
+      content: Text(
         'Premium servers need a subscription.',
         style: TextStyle(color: AppColors.muted),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
+          child: Text(
             'Close',
             style: TextStyle(color: AppColors.neon),
           ),

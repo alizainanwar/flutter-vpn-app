@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'server_controller.dart';
@@ -6,6 +7,12 @@ import 'server_controller.dart';
 enum ServerTab { countries, devices, specialty }
 
 class NavController extends GetxController {
+  /// Key for the app shell Scaffold, so the drawer can be opened
+  /// from the Home screen menu button.
+  final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void openDrawer() => scaffoldKey.currentState?.openDrawer();
+
   /// 0 = Home, 1 = Servers, 2 = Favorites (server list, favorites only).
   final currentTab = 0.obs;
 

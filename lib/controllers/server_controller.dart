@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../controllers/settings_controller.dart';
 import '../models/vpn_server.dart';
 import '../services/favorites_store.dart';
 import '../services/vpngate_service.dart';
@@ -10,11 +11,16 @@ class ServerController extends GetxController {
   ServerController({
     VpnGateService? service,
     FavoritesStore? favoritesStore,
+    SettingsController? settings,
   }) : _service = service ?? VpnGateService(),
-       _favoritesStore = favoritesStore ?? GetStorageFavoritesStore();
+       _favoritesStore = favoritesStore ?? GetStorageFavoritesStore(),
+       _settings = settings;
 
   final VpnGateService _service;
   final FavoritesStore _favoritesStore;
+
+  /// Null in tests that do not wire settings; favorites-first is off then.
+  final SettingsController? _settings;
 
   final servers = <VpnServer>[].obs;
   final isLoading = false.obs;
@@ -112,6 +118,16 @@ class ServerController extends GetxController {
       case ServerSort.name:
         filtered.sort((a, b) => a.country.compareTo(b.country));
         break;
+    }
+
+    if (_settings?.favoritesFirst.value ?? false) {
+      final favs = filtered
+          .where((s) => favorites.contains(s.hostname))
+          .toList();
+      final rest = filtered
+          .where((s) => !favorites.contains(s.hostname))
+          .toList();
+      return [...favs, ...rest];
     }
     return filtered;
   }

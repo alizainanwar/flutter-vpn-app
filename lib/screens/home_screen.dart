@@ -63,13 +63,13 @@ class HomeScreen extends StatelessWidget {
                               Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   color: AppColors.muted,
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Text(
+                              Text(
                                 'Disconnected',
                                 style: TextStyle(
                                   color: AppColors.muted,
@@ -80,7 +80,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           '00:00:00',
                           style: TextStyle(
                             color: AppColors.text,
@@ -93,14 +93,14 @@ class HomeScreen extends StatelessWidget {
                           size: 120,
                           onTap: () =>
                               ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text('Connect comes on Day 2.'),
                               backgroundColor: AppColors.surface,
                             ),
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Connect lands on Day 2.',
                           style: TextStyle(color: AppColors.muted),
                         ),
@@ -144,8 +144,8 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => showVpnAboutDialog(context),
-            icon: const Icon(Icons.menu, color: AppColors.text),
+            onPressed: () => Get.find<NavController>().openDrawer(),
+            icon: Icon(Icons.menu, color: AppColors.text),
           ),
           const Spacer(),
           GestureDetector(
@@ -156,7 +156,7 @@ class _TopBar extends StatelessWidget {
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.star, size: 14, color: AppColors.star),
@@ -211,7 +211,7 @@ class _CurrentServerCard extends StatelessWidget {
     final current = server;
     if (current == null) {
       if (isLoading) {
-        return const Row(
+        return Row(
           children: [
             SizedBox(
               width: 20,
@@ -232,7 +232,7 @@ class _CurrentServerCard extends StatelessWidget {
       if (error.isNotEmpty) {
         return Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Could not load servers.',
                 style: TextStyle(color: AppColors.text),
@@ -240,7 +240,7 @@ class _CurrentServerCard extends StatelessWidget {
             ),
             TextButton(
               onPressed: onRetry,
-              child: const Text(
+              child: Text(
                 'Retry',
                 style: TextStyle(color: AppColors.neon),
               ),
@@ -248,7 +248,7 @@ class _CurrentServerCard extends StatelessWidget {
           ],
         );
       }
-      return const Text(
+      return Text(
         'No servers found.',
         style: TextStyle(color: AppColors.muted),
       );
@@ -263,7 +263,7 @@ class _CurrentServerCard extends StatelessWidget {
             children: [
               Text(
                 current.country,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -272,7 +272,7 @@ class _CurrentServerCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${current.ip}  •  Virtual',
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ],
           ),
@@ -281,12 +281,12 @@ class _CurrentServerCard extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '${current.ping} ms',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.neon,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const Icon(Icons.chevron_right, color: AppColors.muted),
+        Icon(Icons.chevron_right, color: AppColors.muted),
       ],
     );
   }
@@ -314,14 +314,14 @@ class _Speed extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ],
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.text,
             fontSize: 16,
             fontWeight: FontWeight.bold,

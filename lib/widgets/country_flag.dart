@@ -33,7 +33,7 @@ class _FallbackFlag extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surfaceLight,
         shape: BoxShape.circle,
       ),
