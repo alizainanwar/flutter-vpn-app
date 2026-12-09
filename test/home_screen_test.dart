@@ -62,6 +62,48 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('download and upload sit centred in the middle', (tester) async {
+    await pumpApp(tester);
+
+    // The value texts sit centred inside their columns (the labels carry
+    // a leading arrow icon, so they are offset from their column centre).
+    final downloadX = tester.getCenter(find.text('0.00 MBp/s').first).dx;
+    final uploadX = tester.getCenter(find.text('0.00 MBp/s').last).dx;
+    // The pair is centred as a group: their midpoint is the screen centre.
+    expect((downloadX + uploadX) / 2, closeTo(400, 2));
+    // Download on the left, Upload on the right, with a gap between them.
+    expect(downloadX, lessThan(uploadX));
+    expect(uploadX - downloadX, greaterThan(100));
+  });
+
+  testWidgets('tapping a bottom tab does not move the other tabs',
+      (tester) async {
+    await pumpApp(tester);
+
+    Offset center(String key) =>
+        tester.getCenter(find.byKey(ValueKey(key)));
+    final before = [
+      center('nav_home'),
+      center('nav_servers'),
+      center('nav_favorites'),
+    ];
+
+    await tester.tap(find.byKey(const ValueKey('nav_servers')));
+    await tester.pumpAndSettle();
+
+    final after = [
+      center('nav_home'),
+      center('nav_servers'),
+      center('nav_favorites'),
+    ];
+    for (var i = 0; i < 3; i++) {
+      expect(after[i].dx, closeTo(before[i].dx, 0.5));
+      expect(after[i].dy, closeTo(before[i].dy, 0.5));
+    }
+    // And the tap did switch to the server list.
+    expect(find.text('Server'), findsOneWidget);
+  });
+
   testWidgets('tapping the current server card opens the server list',
       (tester) async {
     await pumpApp(tester);

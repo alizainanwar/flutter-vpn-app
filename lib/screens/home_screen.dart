@@ -112,20 +112,18 @@ class HomeScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.fromLTRB(24, 8, 24, 12),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: _Speed(
-                        icon: Icons.arrow_downward,
-                        label: 'Download',
-                        value: '0.00 MBp/s',
-                      ),
+                    _Speed(
+                      icon: Icons.arrow_downward,
+                      label: 'Download',
+                      value: '0.00 MBp/s',
                     ),
-                    Expanded(
-                      child: _Speed(
-                        icon: Icons.arrow_upward,
-                        label: 'Upload',
-                        value: '0.00 MBp/s',
-                      ),
+                    SizedBox(width: 56),
+                    _Speed(
+                      icon: Icons.arrow_upward,
+                      label: 'Upload',
+                      value: '0.00 MBp/s',
                     ),
                   ],
                 ),
@@ -308,7 +306,7 @@ class _Speed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           children: [
