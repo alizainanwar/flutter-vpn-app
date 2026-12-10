@@ -1,6 +1,5 @@
 import 'package:circle_flags/circle_flags.dart';
 import 'package:flutter/material.dart';
-
 import '../theme/app_theme.dart';
 
 /// Circular country flag. Falls back to a plain circle with the
