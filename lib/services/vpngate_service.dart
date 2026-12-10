@@ -8,12 +8,27 @@ class VpnGateService {
 
   static const String _url = 'https://www.vpngate.net/api/iphone/';
 
+  /// Same public list, served by a CDN that browsers are allowed to read.
+  /// Used only when the direct fetch fails: on the web the browser blocks
+  /// the direct read, and some networks block the direct address too.
+  static const String _mirrorUrl =
+      'https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv';
+
   final http.Client _client;
 
   Future<List<VpnServer>> fetchServers() async {
+    try {
+      return await _fetch(_url);
+    } catch (_) {
+      // Fall through to the mirror.
+    }
+    return _fetch(_mirrorUrl);
+  }
+
+  Future<List<VpnServer>> _fetch(String url) async {
     final response = await _client
         .get(
-          Uri.parse(_url),
+          Uri.parse(url),
           headers: {
             'User-Agent':
                 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 '
