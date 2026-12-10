@@ -145,4 +145,23 @@ class ServerController extends GetxController {
     }
     return filtered;
   }
+
+  /// One server per country: the best one — fastest speed, lowest
+  /// ping on a tie. Built from the visible (searched/filtered) list,
+  /// fastest country first.
+  List<VpnServer> get bestServerPerCountry {
+    final best = <String, VpnServer>{};
+    for (final server in visibleServers) {
+      final current = best[server.countryCode];
+      if (current == null ||
+          server.speedBps > current.speedBps ||
+          (server.speedBps == current.speedBps &&
+              server.ping < current.ping)) {
+        best[server.countryCode] = server;
+      }
+    }
+    final list = best.values.toList();
+    list.sort((a, b) => b.speedBps.compareTo(a.speedBps));
+    return list;
+  }
 }

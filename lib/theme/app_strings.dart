@@ -56,10 +56,19 @@ class AppStrings {
 
   // Server screen.
   static String get server => _isUrdu ? 'سرور' : 'Server';
+  static String get serverSettings =>
+      _isUrdu ? 'سرور سیٹنگز' : 'Server Settings';
+  static String get sortBy => _isUrdu ? 'ترتیب' : 'Sort by';
+  static String get refreshServers =>
+      _isUrdu ? 'سرورز تازہ کریں' : 'Refresh servers';
+  static String get bestInEachCountry =>
+      _isUrdu ? 'ہر ملک کا بہترین سرور' : 'Best server in each country';
   static String get countries => _isUrdu ? 'ممالک' : 'Countries';
   static String get devices => _isUrdu ? 'ڈیوائسز' : 'Devices';
   static String get specialty => _isUrdu ? 'خصوصی' : 'Specialty';
   static String get searchHint => _isUrdu ? 'تلاش کریں…' : 'Search…';
+  static String get listening =>
+      _isUrdu ? 'سن رہا ہوں…' : 'Listening…';
   static String get voiceSearchNotAvailable => _isUrdu
       ? 'وائس سرچ ابھی دستیاب نہیں ہے۔'
       : 'Voice search is not available yet.';
@@ -84,11 +93,6 @@ class AppStrings {
   static String get linkDeviceMessage => _isUrdu
       ? 'کنیکٹ کرتے وقت ڈیوائس منسلک کریں۔'
       : 'Link a device when you connect.';
-  static String get noSpecialtyServers =>
-      _isUrdu ? 'کوئی خصوصی سرور نہیں' : 'No specialty servers';
-  static String get specialtyMessage => _isUrdu
-      ? 'خصوصی سرور مفت فہرست میں نہیں ہیں۔'
-      : 'Specialty servers are not in the free list.';
   static String get tryAgain => _isUrdu ? 'دوبارہ کوشش کریں' : 'Try again';
 
   // Sort chips.

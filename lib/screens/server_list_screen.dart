@@ -6,8 +6,9 @@ import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
 import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
-import '../widgets/about_dialog.dart';
+import '../services/voice_search.dart';
 import '../widgets/country_flag.dart';
+import '../widgets/server_settings_sheet.dart';
 import '../widgets/server_tile.dart';
 import '../widgets/sort_chips.dart';
 
@@ -27,35 +28,7 @@ class ServerListScreen extends StatelessWidget {
         child: Column(
           children: [
             _Header(onBack: nav.goHome),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: TextField(
-                onChanged: controller.setSearchDebounced,
-                style: TextStyle(color: AppColors.text),
-                decoration: InputDecoration(
-                  hintText: AppStrings.searchHint,
-                  hintStyle: TextStyle(color: AppColors.muted),
-                  prefixIcon: Icon(Icons.search, color: AppColors.muted),
-                  suffixIcon: IconButton(
-                    onPressed: () =>
-                        ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content:
-                            Text(AppStrings.voiceSearchNotAvailable),
-                        backgroundColor: AppColors.surface,
-                      ),
-                    ),
-                    icon: Icon(Icons.mic, color: AppColors.muted),
-                  ),
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
+            _SearchBar(controller: controller),
             Obx(() {
               final tab = nav.serverTab.value;
               return _Tabs(
@@ -77,11 +50,7 @@ class ServerListScreen extends StatelessWidget {
                       message: AppStrings.linkDeviceMessage,
                     );
                   case ServerTab.specialty:
-                    return _EmptyTab(
-                      icon: Icons.star_border,
-                      title: AppStrings.noSpecialtyServers,
-                      message: AppStrings.specialtyMessage,
-                    );
+                    return _SpecialtyTab(controller: controller);
                 }
               }),
             ),
@@ -154,6 +123,104 @@ void showServerDetail(BuildContext context, VpnServer server) {
   );
 }
 
+/// Search field with a working mic: tap it, say a country name,
+/// and the list filters to what was heard. Tapping again stops it.
+/// The heard words show in the field as they arrive.
+class _SearchBar extends StatefulWidget {
+  const _SearchBar({required this.controller});
+
+  final ServerController controller;
+
+  @override
+  State<_SearchBar> createState() => _SearchBarState();
+}
+
+class _SearchBarState extends State<_SearchBar> {
+  late final TextEditingController _textController;
+  var _listening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  VoiceSearchService get _voiceService =>
+      Get.isRegistered<VoiceSearchService>()
+          ? Get.find<VoiceSearchService>()
+          : VoiceSearchService();
+
+  Future<void> _toggleVoice() async {
+    if (_listening) {
+      await _voiceService.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    final ready = await _voiceService.initialize();
+    if (!ready) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.voiceSearchNotAvailable),
+          backgroundColor: AppColors.surface,
+        ),
+      );
+      return;
+    }
+    setState(() => _listening = true);
+    await _voiceService.listen(
+      onResult: (words) {
+        if (!mounted) return;
+        _textController.value = TextEditingValue(
+          text: words,
+          selection: TextSelection.collapsed(offset: words.length),
+        );
+        widget.controller.setSearchDebounced(words);
+      },
+      onDone: () {
+        if (mounted) setState(() => _listening = false);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: TextField(
+        controller: _textController,
+        onChanged: widget.controller.setSearchDebounced,
+        style: TextStyle(color: AppColors.text),
+        decoration: InputDecoration(
+          hintText:
+              _listening ? AppStrings.listening : AppStrings.searchHint,
+          hintStyle: TextStyle(color: AppColors.muted),
+          prefixIcon: Icon(Icons.search, color: AppColors.muted),
+          suffixIcon: IconButton(
+            onPressed: _toggleVoice,
+            icon: Icon(
+              _listening ? Icons.mic_off : Icons.mic,
+              color: _listening ? AppColors.danger : AppColors.muted,
+            ),
+          ),
+          filled: true,
+          fillColor: AppColors.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.onBack});
 
@@ -181,7 +248,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () => showVpnAboutDialog(context),
+            onPressed: () => showServerSettingsSheet(context),
             icon: Icon(Icons.settings, color: AppColors.text),
           ),
         ],
@@ -340,6 +407,97 @@ class _CountriesTab extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  void _showDetail(BuildContext context, VpnServer server) =>
+      showServerDetail(context, server);
+}
+
+/// Specialty tab: one server per country — the best one. Same tiles
+/// and detail dialog as Countries, no sort chips (the ranking is the
+/// sort: fastest first).
+class _SpecialtyTab extends StatelessWidget {
+  const _SpecialtyTab({required this.controller});
+
+  final ServerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final isLoading = controller.isLoading.value;
+      final error = controller.errorMessage.value;
+      final servers = controller.bestServerPerCountry;
+      final favorites = controller.favorites.toSet();
+      final favoritesOnly = controller.showFavoritesOnly.value;
+
+      if (isLoading && servers.isEmpty) {
+        return Center(
+          child: CircularProgressIndicator(color: AppColors.neon),
+        );
+      }
+      if (error.isNotEmpty && servers.isEmpty) {
+        return _ErrorView(
+          message: error,
+          onRetry: controller.loadServers,
+        );
+      }
+      if (servers.isEmpty) {
+        return Center(
+          child: Text(
+            favoritesOnly
+                ? AppStrings.noFavoritesYet
+                : AppStrings.noServersMatch,
+            style: TextStyle(color: AppColors.muted),
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: controller.loadServers,
+        color: AppColors.neon,
+        backgroundColor: AppColors.surface,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (favoritesOnly)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: _FavoritesBanner(
+                    onClear: () =>
+                        controller.showFavoritesOnly.value = false,
+                  ),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: _SectionHeader(AppStrings.bestInEachCountry),
+            ),
+            SliverList.builder(
+              itemCount: servers.length,
+              itemBuilder: (context, index) {
+                final server = servers[index];
+                return ServerTile(
+                  server: server,
+                  isFavorite: favorites.contains(server.hostname),
+                  onFavorite: () =>
+                      controller.toggleFavorite(server.hostname),
+                  onTap: () => _showDetail(context, server),
+                );
+              },
+            ),
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _SectionHeader(AppStrings.proServerUse),
+                  _ProCard(),
+                  SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   void _showDetail(BuildContext context, VpnServer server) =>

@@ -5,6 +5,7 @@ import '../controllers/language_controller.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../controllers/settings_controller.dart';
+import '../services/voice_search.dart';
 import '../services/vpn_engine.dart';
 
 class AppBinding extends Bindings {
@@ -23,5 +24,6 @@ class AppBinding extends Bindings {
       ),
     );
     Get.lazyPut<NavController>(() => NavController());
+    Get.lazyPut<VoiceSearchService>(() => VoiceSearchService());
   }
 }

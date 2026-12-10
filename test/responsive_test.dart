@@ -218,7 +218,10 @@ void main() {
     await tester.tap(find.text('Specialty'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('No specialty servers'), findsOneWidget);
+    // Specialty now lists one best server per country.
+    expect(find.text('Best server in each country'), findsOneWidget);
+    expect(find.text('Japan'), findsOneWidget);
+    expect(find.text('Germany'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('nav_favorites')));
     await tester.pumpAndSettle();

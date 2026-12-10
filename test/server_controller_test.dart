@@ -57,6 +57,29 @@ void main() {
     expect(controller.visibleServers.first.ping, 12);
   });
 
+  test('bestServerPerCountry keeps one per country, the fastest', () async {
+    final controller = _makeController();
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final best = controller.bestServerPerCountry;
+    // Two Japans in the sample, one Germany: one row per country.
+    expect(best.length, 2);
+    expect(best[0].country, 'Japan');
+    // The faster Japan (387 Mbps), not the slower one (234 Mbps).
+    expect(best[0].hostname, 'public-vpn-197');
+    expect(best[1].country, 'Germany');
+  });
+
+  test('bestServerPerCountry follows the search filter', () async {
+    final controller = _makeController();
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    controller.setSearch('germany');
+    final best = controller.bestServerPerCountry;
+    expect(best.length, 1);
+    expect(best[0].country, 'Germany');
+  });
+
   test('favorite toggle persists in the store', () async {
     final store = MemoryFavoritesStore();
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
