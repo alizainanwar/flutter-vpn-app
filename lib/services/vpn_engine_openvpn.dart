@@ -75,7 +75,7 @@ class OpenVpnEngine implements VpnEngine {
   @override
   Future<bool> connect(VpnServer server, {bool useTcp = false}) async {
     _ensureListening();
-    final config = applyProtocol(
+    final config = prepareConfig(
       utf8.decode(base64.decode(base64.normalize(server.configBase64))),
       useTcp: useTcp,
     );

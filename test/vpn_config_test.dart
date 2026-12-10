@@ -29,4 +29,37 @@ void main() {
       contains('proto tcp'),
     );
   });
+
+  test('prepareConfig routes all traffic and sets public DNS', () {
+    final out = prepareConfig(_udpConfig, useTcp: false);
+    expect(out, contains('redirect-gateway def1'));
+    expect(out, contains('dhcp-option DNS 1.1.1.1'));
+    expect(out, contains('dhcp-option DNS 8.8.8.8'));
+    // UDP config itself untouched.
+    expect(out, contains('proto udp'));
+    expect(out, contains('remote 203.0.113.10 1194'));
+  });
+
+  test('prepareConfig does not duplicate routing or DNS', () {
+    const withRouting = '''
+client
+proto udp
+remote 203.0.113.10 1194
+redirect-gateway def1
+dhcp-option DNS 9.9.9.9
+''';
+    final out = prepareConfig(withRouting, useTcp: false);
+    expect('redirect-gateway'.allMatches(out).length, 1);
+    expect('dhcp-option DNS'.allMatches(out).length, 1);
+    expect(out, contains('dhcp-option DNS 9.9.9.9'));
+    expect(out, isNot(contains('1.1.1.1')));
+  });
+
+  test('prepareConfig applies TCP and routing together', () {
+    final out = prepareConfig(_udpConfig, useTcp: true);
+    expect(out, contains('proto tcp'));
+    expect(out, contains('remote 203.0.113.10 443'));
+    expect(out, contains('redirect-gateway def1'));
+    expect(out, contains('dhcp-option DNS 1.1.1.1'));
+  });
 }

@@ -73,3 +73,23 @@ String applyProtocol(String config, {required bool useTcp}) {
   );
   return out;
 }
+
+/// Prepares a decoded .ovpn config for connecting: protocol first,
+/// then routing.
+///
+/// VPNGate configs ship without `redirect-gateway` and without a
+/// `dhcp-option DNS`. The tunnel still comes up ("Connected"), but
+/// no traffic is routed through it — and DNS keeps going to the
+/// local ISP, which answers blocked domains as blocked. So append
+/// both when the config lacks them: all traffic through the tunnel,
+/// DNS to public resolvers instead of the ISP.
+String prepareConfig(String config, {required bool useTcp}) {
+  var out = applyProtocol(config, useTcp: useTcp);
+  if (!RegExp(r'^redirect-gateway\b', multiLine: true).hasMatch(out)) {
+    out = '$out\nredirect-gateway def1';
+  }
+  if (!RegExp(r'^dhcp-option\s+DNS\b', multiLine: true).hasMatch(out)) {
+    out = '$out\ndhcp-option DNS 1.1.1.1\ndhcp-option DNS 8.8.8.8';
+  }
+  return out;
+}
