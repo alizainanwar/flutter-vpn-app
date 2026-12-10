@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../models/vpn_server.dart';
+import '../services/ip_check_service.dart';
 import '../services/vpn_engine.dart';
 import 'server_controller.dart';
 import 'settings_controller.dart';
@@ -14,18 +15,27 @@ class ConnectionController extends GetxController {
     VpnEngine? engine,
     ServerController? servers,
     SettingsController? settings,
+    IpCheckService? ipCheck,
   }) : _engine = engine ?? createVpnEngine(),
        _servers = servers,
-       _settings = settings;
+       _settings = settings,
+       _ipCheck = ipCheck ?? IpCheckService();
 
   final VpnEngine _engine;
   final ServerController? _servers;
   final SettingsController? _settings;
+  final IpCheckService _ipCheck;
 
   final state = VpnConnectionState.disconnected.obs;
   final errorMessage = ''.obs;
   final downloadBps = 0.obs;
   final uploadBps = 0.obs;
+
+  /// What the internet sees as this device's address while the
+  /// tunnel is up. Null while disconnected or while the check is
+  /// still running. If the country here is still Pakistan, the
+  /// traffic is leaking past the tunnel.
+  final publicIp = Rxn<PublicIpInfo>();
 
   /// Seconds since the tunnel came up.
   final connectedSeconds = 0.obs;
@@ -198,10 +208,25 @@ class ConnectionController extends GetxController {
     _attemptIndex = 0;
     state.value = VpnConnectionState.disconnected;
     connectedServer.value = null;
+    publicIp.value = null;
     downloadBps.value = 0;
     uploadBps.value = 0;
     _stopTimer();
     await _engine.disconnect();
+  }
+
+  /// Re-checks the public IP (the Home screen refresh button).
+  /// Only meaningful while connected.
+  Future<void> refreshPublicIp() async {
+    if (!isConnected) return;
+    await _fetchPublicIp();
+  }
+
+  Future<void> _fetchPublicIp() async {
+    final info = await _ipCheck.checkIp();
+    // The user may have disconnected while the check was in flight.
+    if (!isConnected) return;
+    publicIp.value = info;
   }
 
   Future<void> openSystemVpnSettings() => _engine.openSystemVpnSettings();
@@ -216,10 +241,12 @@ class ConnectionController extends GetxController {
     if (next == VpnConnectionState.connected) {
       errorMessage.value = '';
       _startTimer();
+      unawaited(_fetchPublicIp());
     } else {
       _stopTimer();
       if (next == VpnConnectionState.disconnected) {
         connectedServer.value = null;
+        publicIp.value = null;
         downloadBps.value = 0;
         uploadBps.value = 0;
       }

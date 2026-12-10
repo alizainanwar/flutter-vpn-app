@@ -5,11 +5,24 @@ import 'package:http/testing.dart';
 import 'package:vpn_app/controllers/connection_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/ip_check_service.dart';
 import 'package:vpn_app/services/vpn_engine.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 
 import 'fake_vpn_engine.dart';
 import 'vpngate_parse_test.dart';
+
+/// An IP check that answers "Japan" without touching the network,
+/// so the connected-state tests stay fast and deterministic.
+IpCheckService _japanIpCheck() => IpCheckService(
+  client: MockClient(
+    (_) async => http.Response(
+      '{"ip": "103.152.178.63", "country": "JP", '
+      '"org": "AS12345 SoftEther Corporation"}',
+      200,
+    ),
+  ),
+);
 
 void main() {
   setUp(() => Get.testMode = true);
@@ -26,6 +39,7 @@ void main() {
     final connection = ConnectionController(
       engine: engine,
       servers: servers,
+      ipCheck: _japanIpCheck(),
     );
     Get.put<ServerController>(servers);
     Get.put<ConnectionController>(connection);
@@ -171,6 +185,60 @@ void main() {
     expect(formatDuration(0), '00:00:00');
     expect(formatDuration(61), '00:01:01');
     expect(formatDuration(3661), '01:01:01');
+  });
+
+  test('fetches the public IP when connected, clears it on disconnect',
+      () async {
+    final (_, connection, engine) = await setup();
+
+    expect(connection.publicIp.value, isNull);
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(connection.publicIp.value, isNotNull);
+    expect(connection.publicIp.value!.ip, '103.152.178.63');
+    expect(connection.publicIp.value!.countryCode, 'JP');
+    expect(connection.publicIp.value!.isPakistan, isFalse);
+
+    await connection.disconnect();
+    expect(connection.publicIp.value, isNull);
+  });
+
+  test('a Pakistan IP while connected means the traffic is leaking',
+      () async {
+    final client = MockClient((_) async => http.Response(
+      '{"ip": "39.40.1.2", "country": "PK", "org": "AS1234 PTCL"}',
+      200,
+    ));
+    final servers = ServerController(
+      service: VpnGateService(
+        client: MockClient((_) async => http.Response(sampleCsv, 200)),
+      ),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    final engine = FakeVpnEngine();
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+      ipCheck: IpCheckService(client: client),
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(connection.publicIp.value, isNotNull);
+    expect(connection.publicIp.value!.isPakistan, isTrue);
+
+    await connection.disconnect();
   });
 
   test('formatSpeed picks matching units', () {

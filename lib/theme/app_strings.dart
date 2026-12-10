@@ -28,6 +28,11 @@ class AppStrings {
   static String get tapToConnect => _isUrdu
       ? 'کنیکٹ کرنے کے لیے پاور بٹن دبائیں'
       : 'Tap the power button to connect';
+  // Shown under the IP line when the visible address is still in
+  // Pakistan: the traffic is leaking past the tunnel.
+  static String get ipNotRouted => _isUrdu
+      ? 'IP ابھی پاکستان کا ہے — ٹریفک VPN سے نہیں جا رہا'
+      : 'IP is still Pakistan — traffic is NOT going through the VPN';
   static String get permissionDenied => _isUrdu
       ? 'وی پی این کی اجازت نہیں ملی۔'
       : 'VPN permission was refused.';

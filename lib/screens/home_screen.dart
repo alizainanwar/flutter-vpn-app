@@ -139,6 +139,14 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              // While connected: what the internet sees as this
+              // device's address. If it is still Pakistan, the
+              // traffic is leaking past the tunnel.
+              if (state == VpnConnectionState.connected)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: _PublicIpLine(connection: connection),
+                ),
             ],
           );
         }),
@@ -395,6 +403,86 @@ class _Speed extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Public IP while connected, with a refresh button. The country
+/// code shows where the traffic exits: the VPN server's country
+/// when the tunnel carries it, Pakistan when it is leaking past
+/// the tunnel (then the warning line shows instead).
+class _PublicIpLine extends StatelessWidget {
+  const _PublicIpLine({required this.connection});
+
+  final ConnectionController connection;
+
+  @override
+  Widget build(BuildContext context) {
+    final info = connection.publicIp.value;
+    if (info == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(
+              color: AppColors.muted,
+              strokeWidth: 2,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Checking IP…',
+            style: TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+        ],
+      );
+    }
+    final leaking = info.isPakistan;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              leaking ? Icons.warning_amber : Icons.check_circle,
+              size: 14,
+              color: leaking ? AppColors.danger : AppColors.neon,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'IP: ${info.ip} • ${info.countryCode}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: leaking ? AppColors.danger : AppColors.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: connection.refreshPublicIp,
+              child: Icon(Icons.refresh, size: 16, color: AppColors.muted),
+            ),
+          ],
+        ),
+        if (leaking)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              AppStrings.ipNotRouted,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.danger, fontSize: 13),
+            ),
+          ),
       ],
     );
   }

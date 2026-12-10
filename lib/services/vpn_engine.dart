@@ -110,6 +110,14 @@ String applyProtocol(String config, {required bool useTcp}) {
 /// local ISP, which answers blocked domains as blocked. So append
 /// both when the config lacks them: all traffic through the tunnel,
 /// DNS to public resolvers instead of the ISP.
+///
+/// Also append `block-ipv6`: the tunnel is IPv4-only, and on
+/// Android an IPv6-capable network lets IPv6 traffic bypass the
+/// tunnel entirely — the phone asks the ISP (not the VPN) for the
+/// blocked site, so it stays blocked while the app says
+/// "Connected". Blocking IPv6 forces the browser onto IPv4 through
+/// the tunnel. The bundled engine is OpenVPN 2.7, which supports
+/// this option (verified in the native library).
 String prepareConfig(String config, {required bool useTcp}) {
   var out = applyProtocol(config, useTcp: useTcp);
   if (!RegExp(r'^redirect-gateway\b', multiLine: true).hasMatch(out)) {
@@ -117,6 +125,9 @@ String prepareConfig(String config, {required bool useTcp}) {
   }
   if (!RegExp(r'^dhcp-option\s+DNS\b', multiLine: true).hasMatch(out)) {
     out = '$out\ndhcp-option DNS 1.1.1.1\ndhcp-option DNS 8.8.8.8';
+  }
+  if (!RegExp(r'^block-ipv6\b', multiLine: true).hasMatch(out)) {
+    out = '$out\nblock-ipv6';
   }
   return out;
 }

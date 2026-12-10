@@ -85,4 +85,20 @@ dhcp-option DNS 9.9.9.9
     expect(out, contains('redirect-gateway def1'));
     expect(out, contains('dhcp-option DNS 1.1.1.1'));
   });
+
+  test('prepareConfig blocks IPv6 so it cannot bypass the tunnel', () {
+    final out = prepareConfig(_udpConfig, useTcp: false);
+    expect(out, contains('block-ipv6'));
+  });
+
+  test('prepareConfig does not duplicate block-ipv6', () {
+    const withBlock = '''
+client
+proto udp
+remote 203.0.113.10 1194
+block-ipv6
+''';
+    final out = prepareConfig(withBlock, useTcp: false);
+    expect('block-ipv6'.allMatches(out).length, 1);
+  });
 }
