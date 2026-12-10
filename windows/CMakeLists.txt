@@ -87,6 +87,17 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# Bundle the OpenVPN binary + wintun driver with the app, so the
+# user installs nothing separately. On the Windows build machine,
+# copy the OpenVPN `bin` folder (openvpn.exe, wintun.dll and its
+# libs) from an OpenVPN install into `windows/openvpn/` first — the
+# folder is optional here so the build still works without it.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/openvpn")
+  install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/openvpn/"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/openvpn"
+    COMPONENT Runtime)
+endif()
+
 # Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

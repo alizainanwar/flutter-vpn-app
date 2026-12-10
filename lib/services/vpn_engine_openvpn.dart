@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:openvpn_flutter/openvpn_flutter.dart';
 
 import '../models/vpn_server.dart';
 import 'vpn_engine.dart';
+import 'vpn_engine_windows.dart';
 
 /// Real tunnel on Android via the openvpn_flutter plugin (bundled
 /// OpenVPN engine, no separate OpenVPN install needed).
@@ -102,4 +104,8 @@ class OpenVpnEngine implements VpnEngine {
   }
 }
 
-VpnEngine createVpnEngine() => OpenVpnEngine();
+/// Picks the engine for this platform: the bundled OpenVPN binary
+/// on Windows, the openvpn_flutter plugin on Android. Web never
+/// reaches this file (see vpn_engine.dart).
+VpnEngine createVpnEngine() =>
+    Platform.isWindows ? WindowsVpnEngine() : OpenVpnEngine();

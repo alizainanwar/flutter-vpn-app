@@ -2,8 +2,9 @@ import '../models/vpn_server.dart';
 
 /// Platform engine for the real VPN tunnel.
 ///
-/// Android (and iOS/macOS later) use OpenVPN through
-/// [vpn_engine_openvpn.dart]; the web build gets a no-op stub from
+/// Android uses OpenVPN through [vpn_engine_openvpn.dart], Windows
+/// runs the bundled OpenVPN binary through
+/// [vpn_engine_windows.dart]; the web build gets a no-op stub from
 /// [vpn_engine_stub.dart], so the web build still compiles.
 export 'vpn_engine_openvpn.dart'
     if (dart.library.js_interop) 'vpn_engine_stub.dart';
