@@ -29,6 +29,20 @@ void main() {
     expect(servers[0].country, 'Japan');
   });
 
+  test('fetchServers falls back to GitHub raw when the mirror fails too',
+      () async {
+    final client = MockClient((request) async {
+      if (request.url.host.contains('raw.githubusercontent')) {
+        return http.Response(sampleCsv, 200);
+      }
+      throw http.ClientException('blocked');
+    });
+    final service = VpnGateService(client: client);
+    final servers = await service.fetchServers();
+    expect(servers.length, 3);
+    expect(servers[0].country, 'Japan');
+  });
+
   test('fetchServers throws on non-200 status', () async {
     final client = MockClient(
       (_) async => http.Response('error', 500),

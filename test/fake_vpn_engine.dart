@@ -15,6 +15,10 @@ class FakeVpnEngine implements VpnEngine {
   var disconnectCalled = false;
   var systemSettingsOpened = false;
 
+  /// When > 0, connect throws this many times before succeeding —
+  /// simulates a bad server config.
+  var throwOnConnectCount = 0;
+
   @override
   Stream<VpnConnectionState> get stateStream => stateController.stream;
 
@@ -26,6 +30,10 @@ class FakeVpnEngine implements VpnEngine {
 
   @override
   Future<bool> connect(VpnServer server, {bool useTcp = false}) async {
+    if (throwOnConnectCount > 0) {
+      throwOnConnectCount--;
+      throw Exception('bad config');
+    }
     lastConnectedServer = server;
     lastUseTcp = useTcp;
     return connectResult;

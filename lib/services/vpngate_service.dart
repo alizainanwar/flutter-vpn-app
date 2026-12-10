@@ -14,15 +14,23 @@ class VpnGateService {
   static const String _mirrorUrl =
       'https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv';
 
+  /// Same public list, served from GitHub directly — a third route
+  /// when both the API and the CDN mirror are unreachable.
+  static const String _rawMirrorUrl =
+      'https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/data/vpngate.csv';
+
   final http.Client _client;
 
   Future<List<VpnServer>> fetchServers() async {
-    try {
-      return await _fetch(_url);
-    } catch (_) {
-      // Fall through to the mirror.
+    Object? lastError;
+    for (final url in [_url, _mirrorUrl, _rawMirrorUrl]) {
+      try {
+        return await _fetch(url);
+      } catch (e) {
+        lastError = e;
+      }
     }
-    return _fetch(_mirrorUrl);
+    throw lastError ?? Exception('Could not load servers');
   }
 
   Future<List<VpnServer>> _fetch(String url) async {

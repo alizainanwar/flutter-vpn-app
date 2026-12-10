@@ -39,6 +39,24 @@ class ConnectionController extends GetxController {
   bool _autoConnectTried = false;
   bool _initialized = false;
 
+  /// One connect attempt: a server, over UDP or TCP.
+  ///
+  /// A single server can hang forever on "connecting" — a dead
+  /// volunteer server never answers, and the OpenVPN engine keeps
+  /// retrying it. So connect runs a short list of attempts instead
+  /// of one endless one: the picked server, then the next server,
+  /// then both again over TCP (port 443, which most networks let
+  /// through even when UDP 1194 is blocked).
+  static const _connectTimeout = Duration(seconds: 25);
+
+  List<_ConnectAttempt> _attempts = const [];
+  var _attemptIndex = 0;
+  Timer? _connectTimer;
+
+  /// True while a new attempt is being started: stale state events
+  /// from the abandoned attempt must not clobber the new one.
+  var _switching = false;
+
   bool get isConnected => state.value == VpnConnectionState.connected;
   bool get isConnecting => state.value == VpnConnectionState.connecting;
 
@@ -67,6 +85,7 @@ class ConnectionController extends GetxController {
     _stateSub?.cancel();
     _trafficSub?.cancel();
     _timer?.cancel();
+    _connectTimer?.cancel();
     _engine.dispose();
     super.onClose();
   }
@@ -91,24 +110,108 @@ class ConnectionController extends GetxController {
       state.value = VpnConnectionState.error;
       return;
     }
+    _attempts = _buildAttempts(target);
+    _attemptIndex = 0;
+    await _tryAttempt();
+  }
+
+  /// The picked server first, then the next server, then both again
+  /// on the other protocol. The protocol the user picked in settings
+  /// goes first; the other one is the fallback.
+  List<_ConnectAttempt> _buildAttempts(VpnServer first) {
+    final visible = _servers?.visibleServers ?? <VpnServer>[first];
+    final others = visible
+        .where((s) => s.hostname != first.hostname)
+        .take(1)
+        .toList();
+    final preferTcp = _settings?.protocol.value == VpnProtocol.tcp;
+    return [
+      _ConnectAttempt(first, preferTcp),
+      if (others.isNotEmpty) _ConnectAttempt(others.first, preferTcp),
+      _ConnectAttempt(first, !preferTcp),
+      if (others.isNotEmpty) _ConnectAttempt(others.first, !preferTcp),
+    ];
+  }
+
+  Future<void> _tryAttempt() async {
+    // A disconnect landed first (e.g. the user tapped power while an
+    // attempt was starting): stay disconnected, do not touch state.
+    if (_attempts.isEmpty) return;
+    if (_attemptIndex >= _attempts.length) {
+      _connectTimer?.cancel();
+      state.value = VpnConnectionState.error;
+      errorMessage.value =
+          'Could not connect. Check your internet and try another server.';
+      return;
+    }
+    final attempt = _attempts[_attemptIndex];
+    _attemptIndex++;
     errorMessage.value = '';
-    connectedServer.value = target;
+    connectedServer.value = attempt.server;
     state.value = VpnConnectionState.connecting;
-    final useTcp = _settings?.protocol.value == VpnProtocol.tcp;
-    final started = await _engine.connect(target, useTcp: useTcp);
+    _switching = true;
+    var started = false;
+    var failedToStart = false;
+    try {
+      started = await _engine.connect(attempt.server, useTcp: attempt.useTcp);
+    } catch (_) {
+      // A bad config or a failed start: this server is unusable,
+      // move on to the next attempt instead of hanging on "connecting".
+      failedToStart = true;
+    }
+    _switching = false;
+    if (_attempts.isEmpty) {
+      // The user disconnected while this attempt was starting: stop
+      // the engine we just started and stay disconnected.
+      unawaited(_engine.disconnect());
+      return;
+    }
+    if (failedToStart) {
+      unawaited(_tryAttempt());
+      return;
+    }
     if (!started) {
+      // The VPN permission was refused: retrying would just show the
+      // system dialog again, so stop with the error.
+      _connectTimer?.cancel();
       state.value = VpnConnectionState.error;
       errorMessage.value = 'VPN permission was refused.';
+      return;
     }
+    _armConnectTimeout();
+  }
+
+  void _armConnectTimeout() {
+    _connectTimer?.cancel();
+    _connectTimer = Timer(_connectTimeout, () {
+      if (state.value != VpnConnectionState.connecting) return;
+      // The server never answered — try the next attempt. The engine
+      // replaces the running session when the next connect starts.
+      unawaited(_tryAttempt());
+    });
   }
 
   Future<void> disconnect() async {
+    _connectTimer?.cancel();
+    _switching = false;
+    _attempts = const [];
+    _attemptIndex = 0;
+    state.value = VpnConnectionState.disconnected;
+    connectedServer.value = null;
+    downloadBps.value = 0;
+    uploadBps.value = 0;
+    _stopTimer();
     await _engine.disconnect();
   }
 
   Future<void> openSystemVpnSettings() => _engine.openSystemVpnSettings();
 
   void _onState(VpnConnectionState next) {
+    // Events arriving while a new attempt is being started belong to
+    // the abandoned attempt; ignore them so they cannot flip the
+    // state back while the new attempt is running.
+    if (_switching) return;
+    if (next != VpnConnectionState.connecting) _connectTimer?.cancel();
     state.value = next;
     if (next == VpnConnectionState.connected) {
       errorMessage.value = '';
@@ -154,6 +257,14 @@ class ConnectionController extends GetxController {
     _autoConnectTried = true;
     unawaited(connect());
   }
+}
+
+/// One server to try, over UDP (default) or TCP.
+class _ConnectAttempt {
+  const _ConnectAttempt(this.server, this.useTcp);
+
+  final VpnServer server;
+  final bool useTcp;
 }
 
 /// 3661 -> '01:01:01'.

@@ -29,10 +29,15 @@ class MainScreen extends StatelessWidget {
         final tab = nav.currentTab.value;
         return tab == 0 ? HomeScreen() : ServerListScreen();
       }),
-      bottomNavigationBar: Obx(() {
-        final tab = nav.currentTab.value;
-        return _BottomNav(currentTab: tab, onTap: nav.goTab);
-      }),
+      // SafeArea lifts the bar above the Android system navigation bar.
+      // Without it the app draws edge-to-edge and the system bar covers
+      // the lower half of the pill bar on phones with 3-button nav.
+      bottomNavigationBar: SafeArea(
+        child: Obx(() {
+          final tab = nav.currentTab.value;
+          return _BottomNav(currentTab: tab, onTap: nav.goTab);
+        }),
+      ),
     );
   }
 }

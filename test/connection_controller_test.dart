@@ -116,6 +116,57 @@ void main() {
     );
   });
 
+  testWidgets('connect times out and tries the next server',
+      (tester) async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-197');
+    expect(engine.lastUseTcp, false);
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    // 25s without an answer: the next server is tried, still connecting.
+    await tester.pump(const Duration(seconds: 26));
+    await tester.pump();
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-94');
+    expect(engine.lastUseTcp, false);
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    await connection.disconnect();
+  });
+
+  testWidgets('after UDP attempts time out it retries over TCP',
+      (tester) async {
+    final (_, connection, engine) = await setup();
+
+    await connection.connect();
+    await tester.pump(const Duration(seconds: 26));
+    await tester.pump();
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-94');
+    expect(engine.lastUseTcp, false);
+
+    await tester.pump(const Duration(seconds: 26));
+    await tester.pump();
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-197');
+    expect(engine.lastUseTcp, true);
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    await connection.disconnect();
+  });
+
+  test('engine connect throwing moves to the next server', () async {
+    final (_, connection, engine) = await setup();
+    engine.throwOnConnectCount = 1;
+
+    await connection.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-94');
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    await connection.disconnect();
+  });
+
   test('formatDuration pads hours, minutes and seconds', () {
     expect(formatDuration(0), '00:00:00');
     expect(formatDuration(61), '00:01:01');
