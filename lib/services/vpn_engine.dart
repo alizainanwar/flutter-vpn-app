@@ -53,23 +53,50 @@ abstract class VpnEngine {
 
 /// Applies the protocol setting to a decoded .ovpn config.
 ///
-/// VPNGate configs ship as UDP on port 1194. For TCP, switch the
-/// proto line and the remote port (VPNGate listens for TCP on 443).
-/// UDP configs pass through untouched.
+/// VPNGate configs ship as UDP on port 1194 or TCP on port 443.
+/// The setting switches both ways:
+///
+/// * TCP: proto becomes `tcp`, remote port 1194 becomes 443.
+/// * UDP (default): proto becomes `udp`, remote port becomes 1194.
+///
+/// The UDP direction matters: a TCP config stays TCP even when the
+/// user picks UDP unless it is rewritten, and OpenVPN over TCP is
+/// far slower than over UDP — TCP inside TCP retransmits twice on
+/// every lost packet (the classic TCP-over-TCP meltdown), so a
+/// "connected" tunnel can crawl at ~1 KB/s. UDP is tried first;
+/// the connect retry chain falls back to TCP on its own if UDP is
+/// blocked on the network.
 String applyProtocol(String config, {required bool useTcp}) {
-  if (!useTcp) return config;
   var out = config;
+  if (useTcp) {
+    if (RegExp(r'^proto\s', multiLine: true).hasMatch(out)) {
+      out = out.replaceAllMapped(
+        RegExp(r'^proto\s+\S+.*$', multiLine: true),
+        (_) => 'proto tcp',
+      );
+    } else {
+      out = '$out\nproto tcp';
+    }
+    out = out.replaceAllMapped(
+      RegExp(r'^(remote\s+\S+)\s+1194\s*$', multiLine: true),
+      (m) => '${m[1]} 443',
+    );
+    return out;
+  }
   if (RegExp(r'^proto\s', multiLine: true).hasMatch(out)) {
     out = out.replaceAllMapped(
       RegExp(r'^proto\s+\S+.*$', multiLine: true),
-      (_) => 'proto tcp',
+      (_) => 'proto udp',
     );
   } else {
-    out = '$out\nproto tcp';
+    out = '$out\nproto udp';
   }
+  // VPNGate listens for UDP on 1194 whatever TCP port the config
+  // used. A remote line without a port keeps OpenVPN's default
+  // (1194), so only lines with a port are rewritten.
   out = out.replaceAllMapped(
-    RegExp(r'^(remote\s+\S+)\s+1194\s*$', multiLine: true),
-    (m) => '${m[1]} 443',
+    RegExp(r'^(remote\s+\S+)\s+\d+\s*$', multiLine: true),
+    (m) => '${m[1]} 1194',
   );
   return out;
 }

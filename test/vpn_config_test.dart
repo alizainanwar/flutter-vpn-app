@@ -14,6 +14,29 @@ void main() {
     expect(applyProtocol(_udpConfig, useTcp: false), _udpConfig);
   });
 
+  test('UDP converts a TCP config to UDP 1194', () {
+    const tcpConfig = '''
+client
+dev tun
+proto tcp
+remote 103.152.178.63 443
+resolv-retry infinite
+''';
+    final out = applyProtocol(tcpConfig, useTcp: false);
+    expect(out, contains('proto udp'));
+    expect(out, isNot(contains('proto tcp')));
+    expect(out, contains('remote 103.152.178.63 1194'));
+    expect(out, isNot(contains('443')));
+  });
+
+  test('UDP adds a proto line when the config has none', () {
+    const noProto = 'client\nremote 203.0.113.10 1194\n';
+    expect(
+      applyProtocol(noProto, useTcp: false),
+      contains('proto udp'),
+    );
+  });
+
   test('TCP switches proto and the remote port', () {
     final out = applyProtocol(_udpConfig, useTcp: true);
     expect(out, contains('proto tcp'));
