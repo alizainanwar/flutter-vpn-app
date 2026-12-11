@@ -11,6 +11,11 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
+  // Favorites live in their own named box — it must be initialized
+  // here too. Without this, ServerController reads the box before
+  // its file has loaded, sees nothing, and every restart opens
+  // with an empty Favorites tab.
+  await GetStorage.init('vpn_favorites');
   Get.put(ThemeController());
   Get.put(LanguageController());
   runApp(const VpnApp());

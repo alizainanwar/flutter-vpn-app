@@ -16,6 +16,7 @@ class ConnectionController extends GetxController {
     ServerController? servers,
     SettingsController? settings,
     IpCheckService? ipCheck,
+    this.connectStartTimeout = const Duration(seconds: 15),
   }) : _engine = engine ?? createVpnEngine(),
        _servers = servers,
        _settings = settings,
@@ -25,6 +26,14 @@ class ConnectionController extends GetxController {
   final ServerController? _servers;
   final SettingsController? _settings;
   final IpCheckService _ipCheck;
+
+  /// How long one connect attempt may take to *start* (the native
+  /// side answering). The native start can hang forever — e.g. a
+  /// VPN permission result that never arrives — so without this
+  /// bound the app sticks on "Connecting..." and the 25-second
+  /// attempt timeout never arms, because it only arms after the
+  /// start returns.
+  final Duration connectStartTimeout;
 
   final state = VpnConnectionState.disconnected.obs;
   final errorMessage = ''.obs;
@@ -175,7 +184,12 @@ class ConnectionController extends GetxController {
     var started = false;
     var failedToStart = false;
     try {
-      started = await _engine.connect(attempt.server, useTcp: attempt.useTcp);
+      // Bounded: a native start that never answers must not hang
+      // the whole retry chain — a timeout counts as a failed
+      // start and the next server is tried.
+      started = await _engine
+          .connect(attempt.server, useTcp: attempt.useTcp)
+          .timeout(connectStartTimeout);
     } catch (_) {
       // A bad config or a failed start: this server is unusable,
       // move on to the next attempt instead of hanging on "connecting".

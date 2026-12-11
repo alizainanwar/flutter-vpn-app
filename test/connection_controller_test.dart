@@ -228,6 +228,69 @@ void main() {
     await connection.disconnect();
   });
 
+  test('a hung engine start times out and tries the next server',
+      () async {
+    final client = MockClient((_) async => http.Response(sampleCsv, 200));
+    final servers = ServerController(
+      service: VpnGateService(client: client),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    final engine = FakeVpnEngine()..hangOnConnectCount = 1;
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+      ipCheck: _japanIpCheck(),
+      connectStartTimeout: const Duration(milliseconds: 100),
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+
+    await connection.connect();
+
+    // First attempt (Japan) hung and timed out; the retry moved to
+    // the next visible server instead of sticking on "Connecting..."
+    // forever.
+    expect(engine.lastConnectedServer?.hostname, 'public-vpn-94');
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    await connection.disconnect();
+  });
+
+  test('a hung start on every attempt ends in the error state',
+      () async {
+    final client = MockClient((_) async => http.Response(sampleCsv, 200));
+    final servers = ServerController(
+      service: VpnGateService(client: client),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    final engine = FakeVpnEngine()..hangOnConnectCount = 10;
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+      ipCheck: _japanIpCheck(),
+      connectStartTimeout: const Duration(milliseconds: 50),
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+
+    await connection.connect();
+    await Future<void>.delayed(const Duration(seconds: 1));
+
+    expect(connection.state.value, VpnConnectionState.error);
+    expect(
+      connection.errorMessage.value,
+      'Could not connect. Check your internet and try another server.',
+    );
+
+    await connection.disconnect();
+  });
+
   test('a failed IP check flags it instead of spinning forever', () async {
     final servers = ServerController(
       service: VpnGateService(

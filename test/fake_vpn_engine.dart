@@ -19,6 +19,11 @@ class FakeVpnEngine implements VpnEngine {
   /// simulates a bad server config.
   var throwOnConnectCount = 0;
 
+  /// When > 0, connect never completes this many times — simulates
+  /// a hung native start (e.g. a VPN permission result that never
+  /// arrives, leaving the app stuck on "Connecting...").
+  var hangOnConnectCount = 0;
+
   @override
   Stream<VpnConnectionState> get stateStream => stateController.stream;
 
@@ -30,6 +35,10 @@ class FakeVpnEngine implements VpnEngine {
 
   @override
   Future<bool> connect(VpnServer server, {bool useTcp = false}) async {
+    if (hangOnConnectCount > 0) {
+      hangOnConnectCount--;
+      return Completer<bool>().future;
+    }
     if (throwOnConnectCount > 0) {
       throwOnConnectCount--;
       throw Exception('bad config');
