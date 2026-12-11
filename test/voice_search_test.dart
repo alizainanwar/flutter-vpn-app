@@ -12,6 +12,7 @@ import 'package:vpn_app/controllers/nav_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/controllers/settings_controller.dart';
 import 'package:vpn_app/screens/main_screen.dart';
+import 'package:vpn_app/services/country_cache_store.dart';
 import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/voice_search.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
@@ -73,6 +74,7 @@ void main() {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final settings = SettingsController();
     final controller = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
       settings: settings,

@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'server_controller.dart';
 
 /// Bottom-nav and server-screen tab state for the app shell.
-enum ServerTab { countries, devices, specialty }
+enum ServerTab { countries, gigabit, specialty }
 
 class NavController extends GetxController {
   /// Key for the app shell Scaffold, so the drawer can be opened
@@ -23,7 +23,7 @@ class NavController extends GetxController {
 
   void goServers() {
     Get.find<ServerController>().showFavoritesOnly.value = false;
-    // Always land on the main list — a stale Devices/Specialty tab
+    // Always land on the main list — a stale 1GB+/Specialty tab
     // from the last visit would otherwise greet the user instead.
     serverTab.value = ServerTab.countries;
     currentTab.value = 1;

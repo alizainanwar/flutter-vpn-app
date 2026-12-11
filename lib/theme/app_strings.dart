@@ -73,7 +73,7 @@ class AppStrings {
   static String get bestInEachCountry =>
       _isUrdu ? 'ہر ملک کا بہترین سرور' : 'Best server in each country';
   static String get countries => _isUrdu ? 'ممالک' : 'Countries';
-  static String get devices => _isUrdu ? 'ڈیوائسز' : 'Devices';
+  static String get gigabit => '1GB+';
   static String get specialty => _isUrdu ? 'خصوصی' : 'Specialty';
   static String get searchHint => _isUrdu ? 'تلاش کریں…' : 'Search…';
   static String get listening =>
@@ -93,11 +93,12 @@ class AppStrings {
   static String get noServersMatch => _isUrdu
       ? 'آپ کی تلاش سے کوئی سرور نہیں ملا۔'
       : 'No servers match your search.';
-  static String get noDevicesYet =>
-      _isUrdu ? 'ابھی کوئی ڈیوائس منسلک نہیں' : 'No devices linked yet';
-  static String get linkDeviceMessage => _isUrdu
-      ? 'کنیکٹ کرتے وقت ڈیوائس منسلک کریں۔'
-      : 'Link a device when you connect.';
+  static String get fasterThanGigabit => _isUrdu
+      ? '1 Gbps سے تیز سرورز'
+      : 'Servers faster than 1 Gbps';
+  static String get noGigabitServers => _isUrdu
+      ? 'ابھی کوئی 1GB+ سرور نہیں — فہرست بدلتی رہتی ہے، تھوڑی دیر بعد دوبارہ دیکھیں۔'
+      : 'No 1GB+ servers right now — the list changes often, check again later.';
   static String get tryAgain => _isUrdu ? 'دوبارہ کوشش کریں' : 'Try again';
 
   // Sort chips.

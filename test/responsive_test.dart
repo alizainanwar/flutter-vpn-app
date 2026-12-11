@@ -13,6 +13,7 @@ import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/controllers/settings_controller.dart';
 import 'package:vpn_app/controllers/theme_controller.dart';
 import 'package:vpn_app/main.dart';
+import 'package:vpn_app/services/country_cache_store.dart';
 import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 
@@ -65,6 +66,7 @@ void main() {
     final client = MockClient((_) async => http.Response(csv, 200));
     final settings = SettingsController();
     final controller = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
       settings: settings,
@@ -134,7 +136,7 @@ void main() {
 
     expect(find.text('Server'), findsOneWidget);
     expect(find.text('Countries'), findsOneWidget);
-    expect(find.text('Devices'), findsOneWidget);
+    expect(find.text('1GB+'), findsOneWidget);
     expect(find.text('Specialty'), findsOneWidget);
 
     // Scroll to the bottom and back up. No Pro/Premium anywhere.
@@ -198,15 +200,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('favorites, devices and specialty tabs fit at 320x568',
+  testWidgets('favorites, 1GB+ and specialty tabs fit at 320x568',
       (tester) async {
     await pumpApp(tester, size: const Size(320, 568));
     await goServers(tester);
 
-    await tester.tap(find.text('Devices'));
+    await tester.tap(find.text('1GB+'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('No devices linked yet'), findsOneWidget);
+    // Sample servers are all under 1 Gbps: honest empty state.
+    expect(
+      find.text(
+        'No 1GB+ servers right now — the list changes often, '
+        'check again later.',
+      ),
+      findsOneWidget,
+    );
 
     // The Specialty chip sits off-screen at 320 px — the tab row
     // scrolls, so bring it into view before tapping.

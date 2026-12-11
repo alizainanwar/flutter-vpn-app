@@ -16,7 +16,7 @@ import '../widgets/server_tile.dart';
 import '../widgets/sort_chips.dart';
 
 /// Server list screen, matching the reference design:
-/// back + "Server" title + settings, search bar, Countries / Devices /
+/// back + "Server" title + settings, search bar, Countries / 1GB+ /
 /// Specialty tabs, "Free use for you" section.
 class ServerListScreen extends StatelessWidget {
   const ServerListScreen({super.key});
@@ -46,14 +46,20 @@ class ServerListScreen extends StatelessWidget {
                 switch (tab) {
                   case ServerTab.countries:
                     return _CountriesTab(controller: controller);
-                  case ServerTab.devices:
-                    return _EmptyTab(
-                      icon: Icons.devices,
-                      title: AppStrings.noDevicesYet,
-                      message: AppStrings.linkDeviceMessage,
+                  case ServerTab.gigabit:
+                    return _CuratedTab(
+                      controller: controller,
+                      header: AppStrings.fasterThanGigabit,
+                      serversOf: (c) => c.gigabitServers,
+                      emptyMessage: AppStrings.noGigabitServers,
                     );
                   case ServerTab.specialty:
-                    return _SpecialtyTab(controller: controller);
+                    return _CuratedTab(
+                      controller: controller,
+                      header: AppStrings.bestInEachCountry,
+                      serversOf: (c) => c.bestServerPerCountry,
+                      emptyMessage: AppStrings.noServersMatch,
+                    );
                 }
               }),
             ),
@@ -290,7 +296,7 @@ class _Tabs extends StatelessWidget {
           final isSelected = tab == selected;
           final label = switch (tab) {
             ServerTab.countries => AppStrings.countries,
-            ServerTab.devices => AppStrings.devices,
+            ServerTab.gigabit => AppStrings.gigabit,
             ServerTab.specialty => AppStrings.specialty,
           };
           return Padding(
@@ -419,19 +425,28 @@ class _CountriesTab extends StatelessWidget {
       showServerDetail(context, server);
 }
 
-/// Specialty tab: one server per country — the best one, fastest
-/// first. Same tiles and detail dialog as Countries, no sort chips.
-class _SpecialtyTab extends StatelessWidget {
-  const _SpecialtyTab({required this.controller});
+/// Curated list tab shared by Specialty (best server per country,
+/// fastest first) and 1GB+ (servers faster than 1 Gbps). Same
+/// tiles and detail dialog as Countries, no sort chips.
+class _CuratedTab extends StatelessWidget {
+  const _CuratedTab({
+    required this.controller,
+    required this.header,
+    required this.serversOf,
+    required this.emptyMessage,
+  });
 
   final ServerController controller;
+  final String header;
+  final List<VpnServer> Function(ServerController) serversOf;
+  final String emptyMessage;
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       final isLoading = controller.isLoading.value;
       final error = controller.errorMessage.value;
-      final servers = controller.bestServerPerCountry;
+      final servers = serversOf(controller);
       final favorites = controller.favorites.toSet();
       final favoritesOnly = controller.showFavoritesOnly.value;
 
@@ -451,7 +466,7 @@ class _SpecialtyTab extends StatelessWidget {
           child: Text(
             favoritesOnly
                 ? AppStrings.noFavoritesYet
-                : AppStrings.noServersMatch,
+                : emptyMessage,
             style: TextStyle(color: AppColors.muted),
           ),
         );
@@ -474,7 +489,7 @@ class _SpecialtyTab extends StatelessWidget {
                 ),
               ),
             SliverToBoxAdapter(
-              child: _SectionHeader(AppStrings.bestInEachCountry),
+              child: _SectionHeader(header),
             ),
             SliverList.builder(
               itemCount: servers.length,
@@ -552,47 +567,6 @@ class _FavoritesBanner extends StatelessWidget {
             child: Icon(Icons.close, size: 18, color: AppColors.muted),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _EmptyTab extends StatelessWidget {
-  const _EmptyTab({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: AppColors.muted),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: TextStyle(
-                color: AppColors.text,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ],
-        ),
       ),
     );
   }

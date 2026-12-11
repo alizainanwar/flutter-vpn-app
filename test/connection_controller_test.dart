@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:vpn_app/controllers/connection_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
+import 'package:vpn_app/services/country_cache_store.dart';
 import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/ip_check_service.dart';
 import 'package:vpn_app/services/vpn_engine.dart';
@@ -32,6 +33,7 @@ void main() {
   setup() async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
     );
@@ -232,6 +234,7 @@ void main() {
       () async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
     );
@@ -263,6 +266,7 @@ void main() {
       () async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: MemoryFavoritesStore(),
     );
@@ -293,6 +297,7 @@ void main() {
 
   test('a failed IP check flags it instead of spinning forever', () async {
     final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(
         client: MockClient((_) async => http.Response(sampleCsv, 200)),
       ),
@@ -331,6 +336,7 @@ void main() {
       200,
     ));
     final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(
         client: MockClient((_) async => http.Response(sampleCsv, 200)),
       ),

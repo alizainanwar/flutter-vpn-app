@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
+import 'package:vpn_app/models/vpn_server.dart';
+import 'package:vpn_app/services/country_cache_store.dart';
 import 'package:vpn_app/services/favorites_store.dart';
 import 'package:vpn_app/services/vpnbook_service.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
@@ -19,6 +21,7 @@ VpnBookService _noExtraServers() => VpnBookService(
 ServerController _makeController({int status = 200, String body = sampleCsv}) {
   final client = MockClient((_) async => http.Response(body, status));
   return ServerController(
+    countryCacheStore: MemoryCountryCacheStore(),
     service: VpnGateService(client: client),
     vpnBookService: _noExtraServers(),
     favoritesStore: MemoryFavoritesStore(),
@@ -110,6 +113,7 @@ void main() {
     final store = MemoryFavoritesStore();
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final controller = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: client),
       favoritesStore: store,
     );
@@ -160,6 +164,7 @@ void main() {
       (_) async => http.Response(sampleCsv, 200),
     );
     final controller = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
       service: VpnGateService(client: gateClient),
       vpnBookService: VpnBookService(
         client: bookClient,
@@ -183,5 +188,75 @@ void main() {
       specialty.any((s) => s.countryCode == 'US'),
       isTrue,
     );
+  });
+
+  test('gigabitServers keeps only servers faster than 1 Gbps',
+      () async {
+    final controller = _makeController();
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    // Sample speeds are all under 1 Gbps.
+    expect(controller.gigabitServers, isEmpty);
+
+    controller.servers.add(
+      const VpnServer(
+        hostname: 'fast-1',
+        ip: '203.0.113.99',
+        score: 0,
+        ping: 10,
+        speedBps: 1140000000,
+        country: 'Japan',
+        countryCode: 'JP',
+        sessions: 5,
+        uptimeMs: 86400000,
+        configBase64: 'Y2xpZW50',
+      ),
+    );
+    expect(controller.gigabitServers.length, 1);
+    expect(controller.gigabitServers.first.hostname, 'fast-1');
+  });
+
+  test('a country that leaves the live list stays from cache',
+      () async {
+    // Belarus was seen before and cached; the live sample list
+    // has no Belarus. It must still show, including in Specialty.
+    const belarus = VpnServer(
+      hostname: 'by-best',
+      ip: '203.0.113.50',
+      score: 0,
+      ping: 40,
+      speedBps: 500000000,
+      country: 'Belarus',
+      countryCode: 'BY',
+      sessions: 3,
+      uptimeMs: 86400000,
+      configBase64: 'Y2xpZW50',
+    );
+    final cache = MemoryCountryCacheStore([belarus]);
+    final client = MockClient(
+      (_) async => http.Response(sampleCsv, 200),
+    );
+    final controller = ServerController(
+      countryCacheStore: cache,
+      service: VpnGateService(client: client),
+      vpnBookService: _noExtraServers(),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(
+      controller.servers.any((s) => s.countryCode == 'BY'),
+      isTrue,
+    );
+    expect(
+      controller.bestServerPerCountry.any(
+        (s) => s.countryCode == 'BY',
+      ),
+      isTrue,
+    );
+    // Cache keeps Belarus and learns the live countries too.
+    final saved = cache.load().map((s) => s.countryCode).toSet();
+    expect(saved, containsAll(<String>['BY', 'JP', 'DE']));
   });
 }

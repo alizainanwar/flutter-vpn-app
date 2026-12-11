@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../controllers/settings_controller.dart';
 import '../models/vpn_server.dart';
+import '../services/country_cache_store.dart';
 import '../services/favorites_store.dart';
 import '../services/vpnbook_service.dart';
 import '../services/vpngate_service.dart';
@@ -15,15 +16,24 @@ class ServerController extends GetxController {
     VpnGateService? service,
     VpnBookService? vpnBookService,
     FavoritesStore? favoritesStore,
+    CountryCacheStore? countryCacheStore,
     SettingsController? settings,
   }) : _service = service ?? VpnGateService(),
        _vpnBookService = vpnBookService ?? VpnBookService(),
        _favoritesStore = favoritesStore ?? GetStorageFavoritesStore(),
+       _countryCacheStore =
+           countryCacheStore ?? GetStorageCountryCacheStore(),
        _settings = settings;
 
   final VpnGateService _service;
   final VpnBookService _vpnBookService;
   final FavoritesStore _favoritesStore;
+  final CountryCacheStore _countryCacheStore;
+
+  /// Last best server seen per country, so a country that drops
+  /// off the live volunteer list (e.g. Belarus) stays listed
+  /// instead of vanishing from Specialty.
+  List<VpnServer> _cachedCountries = const [];
 
   /// Null in tests that do not wire settings; favorites-first is off then.
   final SettingsController? _settings;
@@ -44,12 +54,15 @@ class ServerController extends GetxController {
   void onInit() {
     super.onInit();
     favorites.addAll(_favoritesStore.load());
+    _cachedCountries = _countryCacheStore.load();
     loadServers();
   }
 
   /// Loads both server sources side by side and publishes each
   /// list as soon as it lands, so a slow second source never holds
-  /// up the main list. The error shows only when nothing loaded.
+  /// up the main list. Cached last-seen countries fill in for any
+  /// country missing from the live lists. The error shows only
+  /// when nothing loaded at all.
   Future<void> loadServers() async {
     isLoading.value = true;
     errorMessage.value = '';
@@ -58,7 +71,14 @@ class ServerController extends GetxController {
     Object? mainError;
 
     void publish() {
-      final combined = [...?main, ...?extra];
+      final live = [...?main, ...?extra];
+      final liveCountries = live.map((s) => s.countryCode).toSet();
+      final combined = [
+        ...live,
+        ..._cachedCountries.where(
+          (s) => !liveCountries.contains(s.countryCode),
+        ),
+      ];
       if (combined.isEmpty) return;
       servers.assignAll(combined);
       final selected = selectedServer.value;
@@ -68,10 +88,14 @@ class ServerController extends GetxController {
       }
     }
 
+    // Show last-seen countries immediately while the live lists load.
+    publish();
+
     final mainFuture = _service
         .fetchServers()
         .then((list) {
           main = list;
+          _rememberCountries(list);
           publish();
         })
         .catchError((Object e) {
@@ -203,6 +227,35 @@ class ServerController extends GetxController {
       return a.country.compareTo(b.country);
     });
     return list;
+  }
+
+  /// Servers faster than 1 Gbps, fastest first — the 1GB+ tab.
+  /// Built from the visible (searched/filtered) list.
+  List<VpnServer> get gigabitServers {
+    final list = visibleServers
+        .where((s) => s.speedBps > 1000000000)
+        .toList();
+    list.sort((a, b) => b.speedBps.compareTo(a.speedBps));
+    return list;
+  }
+
+  /// Saves the best no-login server per country from a fresh live
+  /// list over the cache, keeping cached countries the live list
+  /// no longer has. Fire-and-forget: a cache write must never
+  /// break loading.
+  void _rememberCountries(List<VpnServer> live) {
+    final byCountry = <String, VpnServer>{
+      for (final s in _cachedCountries) s.countryCode: s,
+    };
+    for (final s in _bestPerCountry(
+      live.where((s) => s.username == null).toList(),
+    )) {
+      byCountry[s.countryCode] = s;
+    }
+    _cachedCountries = byCountry.values.toList();
+    unawaited(
+      _countryCacheStore.save(_cachedCountries).catchError((_) {}),
+    );
   }
 
   List<VpnServer> _bestPerCountry(List<VpnServer> servers) {

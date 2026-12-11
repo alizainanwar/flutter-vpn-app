@@ -101,6 +101,53 @@ class VpnServer {
       configBase64: config.trim(),
     );
   }
+
+  /// For the last-seen country cache. Login credentials are never
+  /// written: only no-login servers are cached, and a cached
+  /// password would go stale when the provider rotates it.
+  Map<String, dynamic> toJson() => {
+    'hostname': hostname,
+    'ip': ip,
+    'score': score,
+    'ping': ping,
+    'speedBps': speedBps,
+    'country': country,
+    'countryCode': countryCode,
+    'sessions': sessions,
+    'uptimeMs': uptimeMs,
+    'configBase64': configBase64,
+  };
+
+  static VpnServer? fromJson(Map<String, dynamic> json) {
+    final hostname = json['hostname'];
+    final ip = json['ip'];
+    final country = json['country'];
+    final countryCode = json['countryCode'];
+    final config = json['configBase64'];
+    if (hostname is! String ||
+        ip is! String ||
+        country is! String ||
+        countryCode is! String ||
+        config is! String ||
+        hostname.isEmpty ||
+        config.isEmpty) {
+      return null;
+    }
+    int readInt(String key) =>
+        json[key] is int ? json[key] as int : 0;
+    return VpnServer(
+      hostname: hostname,
+      ip: ip,
+      score: readInt('score'),
+      ping: readInt('ping'),
+      speedBps: readInt('speedBps'),
+      country: country,
+      countryCode: countryCode,
+      sessions: readInt('sessions'),
+      uptimeMs: readInt('uptimeMs'),
+      configBase64: config,
+    );
+  }
 }
 
 /// Parses the whole server-list CSV body into servers, skipping the
