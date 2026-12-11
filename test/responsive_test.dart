@@ -35,14 +35,14 @@ void main() {
     final tempDir = await Directory.systemTemp.createTemp('vpn_resp_test');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return tempDir.path;
-        }
-        return null;
-      },
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall call) async {
+            if (call.method == 'getApplicationDocumentsDirectory') {
+              return tempDir.path;
+            }
+            return null;
+          },
+        );
     await GetStorage.init();
   });
   setUp(() => Get.testMode = true);
@@ -117,11 +117,7 @@ void main() {
       '800x600 web': (const Size(800, 600), 1.0),
     }.entries) {
       testWidgets('home fits at ${entry.key}', (tester) async {
-        await pumpApp(
-          tester,
-          size: entry.value.$1,
-          dpr: entry.value.$2,
-        );
+        await pumpApp(tester, size: entry.value.$1, dpr: entry.value.$2);
         expect(find.text('Disconnected'), findsOneWidget);
         expect(find.text('00:00:00'), findsOneWidget);
         expect(find.text('Download'), findsOneWidget);
@@ -157,8 +153,9 @@ void main() {
     expect(find.text('Specialty'), findsOneWidget);
   });
 
-  testWidgets('drawer fits and scrolls to the bottom at 320x568',
-      (tester) async {
+  testWidgets('drawer fits and scrolls to the bottom at 320x568', (
+    tester,
+  ) async {
     await pumpApp(tester, size: const Size(320, 568));
     await openDrawer(tester);
 
@@ -168,7 +165,7 @@ void main() {
     expect(find.text('Contact Admin'), findsOneWidget);
   });
 
-  testWidgets('server detail dialog fits at 320x568', (tester) async {
+  testWidgets('server detail screen fits at 320x568', (tester) async {
     await pumpApp(tester, size: const Size(320, 568));
     await goServers(tester);
 
@@ -176,8 +173,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Set as current'), findsOneWidget);
+    expect(find.text('Server details'), findsOneWidget);
 
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Set as current'), findsNothing);
@@ -194,14 +192,20 @@ void main() {
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Version 1.0.0.\nFree servers included.\nConnect works on Android phones.'), findsOneWidget);
+    expect(
+      find.text(
+        'Version 1.0.0.\nFree servers included.\nConnect works on Android phones.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('favorites, 1GB+ and specialty tabs fit at 320x568',
-      (tester) async {
+  testWidgets('favorites, 1GB+ and specialty tabs fit at 320x568', (
+    tester,
+  ) async {
     await pumpApp(tester, size: const Size(320, 568));
     await goServers(tester);
 
@@ -232,17 +236,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav_favorites')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('No favorites yet — tap the star on a server.'),
-        findsOneWidget);
+    expect(
+      find.text('No favorites yet — tap the star on a server.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('light theme + Urdu fit at 320x568', (tester) async {
-    await pumpApp(
-      tester,
-      size: const Size(320, 568),
-      light: true,
-      urdu: true,
-    );
+    await pumpApp(tester, size: const Size(320, 568), light: true, urdu: true);
 
     // Home in Urdu, light theme.
     expect(find.text('منقطع'), findsOneWidget);
@@ -265,7 +266,7 @@ void main() {
     await scrollDrawerToBottom(tester);
     expect(find.text('ایپ کے بارے میں'), findsOneWidget);
 
-    // Detail dialog in Urdu.
+    // Detail screen in Urdu.
     await tester.tapAt(const Offset(317, 300));
     await tester.pumpAndSettle();
     await goServers(tester);
@@ -276,11 +277,7 @@ void main() {
   });
 
   testWidgets('long country names fit at 320x568', (tester) async {
-    await pumpApp(
-      tester,
-      size: const Size(320, 568),
-      csv: longNamesCsv,
-    );
+    await pumpApp(tester, size: const Size(320, 568), csv: longNamesCsv);
 
     // Home card shows the fastest server (Czech Republic, 900 Mbps).
     expect(find.text('Czech Republic'), findsOneWidget);

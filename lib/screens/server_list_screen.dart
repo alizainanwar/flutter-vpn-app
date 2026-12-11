@@ -1,16 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../controllers/connection_controller.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
 import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../services/voice_search.dart';
-import '../widgets/country_flag.dart';
+import 'server_detail_screen.dart';
 import '../widgets/server_settings_sheet.dart';
 import '../widgets/server_tile.dart';
 import '../widgets/sort_chips.dart';
@@ -34,10 +31,7 @@ class ServerListScreen extends StatelessWidget {
             _SearchBar(controller: controller),
             Obx(() {
               final tab = nav.serverTab.value;
-              return _Tabs(
-                selected: tab,
-                onSelected: nav.setServerTab,
-              );
+              return _Tabs(selected: tab, onSelected: nav.setServerTab);
             }),
             const SizedBox(height: 12),
             Expanded(
@@ -68,80 +62,13 @@ class ServerListScreen extends StatelessWidget {
       ),
     );
   }
-
 }
 
-/// Server detail dialog, shared by the list tiles.
+/// Opens the full-screen server details, shared by the list tiles.
 void showServerDetail(BuildContext context, VpnServer server) {
-  final controller = Get.find<ServerController>();
-  final nav = Get.find<NavController>();
-  showDialog(
-    context: context,
-    builder: (_) => AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: Row(
-        children: [
-          CountryFlag(countryCode: server.countryCode, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              server.country,
-              style: TextStyle(color: AppColors.text),
-            ),
-          ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _DetailRow(AppStrings.ip, server.ip),
-          _DetailRow(AppStrings.ping, server.pingText),
-          _DetailRow(AppStrings.speed, server.speedText),
-          _DetailRow(
-            AppStrings.sessions,
-            server.sessions > 0 ? '${server.sessions}' : '—',
-          ),
-          _DetailRow(AppStrings.uptime, server.uptimeText),
-          const SizedBox(height: 12),
-          Text(
-            AppStrings.tapToConnect,
-            style: TextStyle(color: AppColors.muted),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            AppStrings.close,
-            style: TextStyle(color: AppColors.muted),
-          ),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            controller.selectServer(server);
-            Navigator.of(context).pop();
-            nav.goHome();
-            // Already on a tunnel: switch to the new server right
-            // away instead of making the user tap power twice
-            // (disconnect, then connect).
-            if (Get.isRegistered<ConnectionController>()) {
-              final connection = Get.find<ConnectionController>();
-              if (connection.isConnected || connection.isConnecting) {
-                unawaited(connection.connect(server));
-              }
-            }
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.neon,
-            foregroundColor: AppColors.onNeon,
-          ),
-          child: Text(AppStrings.setAsCurrent),
-        ),
-      ],
-    ),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => ServerDetailScreen(server: server)));
 }
 
 /// Search field with a working mic: tap it, say a country name,
@@ -172,10 +99,9 @@ class _SearchBarState extends State<_SearchBar> {
     super.dispose();
   }
 
-  VoiceSearchService get _voiceService =>
-      Get.isRegistered<VoiceSearchService>()
-          ? Get.find<VoiceSearchService>()
-          : VoiceSearchService();
+  VoiceSearchService get _voiceService => Get.isRegistered<VoiceSearchService>()
+      ? Get.find<VoiceSearchService>()
+      : VoiceSearchService();
 
   Future<void> _toggleVoice() async {
     if (_listening) {
@@ -219,8 +145,7 @@ class _SearchBarState extends State<_SearchBar> {
         onChanged: widget.controller.setSearchDebounced,
         style: TextStyle(color: AppColors.text),
         decoration: InputDecoration(
-          hintText:
-              _listening ? AppStrings.listening : AppStrings.searchHint,
+          hintText: _listening ? AppStrings.listening : AppStrings.searchHint,
           hintStyle: TextStyle(color: AppColors.muted),
           prefixIcon: Icon(Icons.search, color: AppColors.muted),
           suffixIcon: IconButton(
@@ -309,17 +234,13 @@ class _Tabs extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.neon
-                      : AppColors.surface,
+                  color: isSelected ? AppColors.neon : AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected
-                        ? AppColors.onNeon
-                        : AppColors.muted,
+                    color: isSelected ? AppColors.onNeon : AppColors.muted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -343,10 +264,7 @@ class _CountriesTab extends StatelessWidget {
       children: [
         Obx(() {
           final sort = controller.sort.value;
-          return SortChips(
-            selected: sort,
-            onSelected: controller.setSort,
-          );
+          return SortChips(selected: sort, onSelected: controller.setSort);
         }),
         const SizedBox(height: 12),
         Expanded(
@@ -390,8 +308,8 @@ class _CountriesTab extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                         child: _FavoritesBanner(
-                          onClear: () => controller.showFavoritesOnly.value =
-                              false,
+                          onClear: () =>
+                              controller.showFavoritesOnly.value = false,
                         ),
                       ),
                     ),
@@ -451,22 +369,15 @@ class _CuratedTab extends StatelessWidget {
       final favoritesOnly = controller.showFavoritesOnly.value;
 
       if (isLoading && servers.isEmpty) {
-        return Center(
-          child: CircularProgressIndicator(color: AppColors.neon),
-        );
+        return Center(child: CircularProgressIndicator(color: AppColors.neon));
       }
       if (error.isNotEmpty && servers.isEmpty) {
-        return _ErrorView(
-          message: error,
-          onRetry: controller.loadServers,
-        );
+        return _ErrorView(message: error, onRetry: controller.loadServers);
       }
       if (servers.isEmpty) {
         return Center(
           child: Text(
-            favoritesOnly
-                ? AppStrings.noFavoritesYet
-                : emptyMessage,
+            favoritesOnly ? AppStrings.noFavoritesYet : emptyMessage,
             style: TextStyle(color: AppColors.muted),
           ),
         );
@@ -483,14 +394,11 @@ class _CuratedTab extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: _FavoritesBanner(
-                    onClear: () =>
-                        controller.showFavoritesOnly.value = false,
+                    onClear: () => controller.showFavoritesOnly.value = false,
                   ),
                 ),
               ),
-            SliverToBoxAdapter(
-              child: _SectionHeader(header),
-            ),
+            SliverToBoxAdapter(child: _SectionHeader(header)),
             SliverList.builder(
               itemCount: servers.length,
               itemBuilder: (context, index) {
@@ -498,8 +406,7 @@ class _CuratedTab extends StatelessWidget {
                 return ServerTile(
                   server: server,
                   isFavorite: favorites.contains(server.hostname),
-                  onFavorite: () =>
-                      controller.toggleFavorite(server.hostname),
+                  onFavorite: () => controller.toggleFavorite(server.hostname),
                   onTap: () => _showDetail(context, server),
                 );
               },
@@ -565,37 +472,6 @@ class _FavoritesBanner extends StatelessWidget {
           GestureDetector(
             onTap: onClear,
             child: Icon(Icons.close, size: 18, color: AppColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 90,
-            child: Text(
-              label,
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(color: AppColors.text),
-            ),
           ),
         ],
       ),

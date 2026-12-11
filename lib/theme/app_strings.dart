@@ -41,9 +41,8 @@ class AppStrings {
   static String get ipCheckFailed => _isUrdu
       ? 'IP چیک نہیں ہو سکی — دوبارہ کوشش کے لیے دبائیں'
       : "Couldn't check IP — tap to retry";
-  static String get permissionDenied => _isUrdu
-      ? 'وی پی این کی اجازت نہیں ملی۔'
-      : 'VPN permission was refused.';
+  static String get permissionDenied =>
+      _isUrdu ? 'وی پی این کی اجازت نہیں ملی۔' : 'VPN permission was refused.';
   static String get couldNotConnect => _isUrdu
       ? 'کنیکٹ نہیں ہو سکا۔ کوئی اور سرور آزمائیں۔'
       : 'Could not connect. Try another server.';
@@ -58,8 +57,7 @@ class AppStrings {
       _isUrdu ? 'سرورز لوڈ ہو رہے ہیں…' : 'Loading servers…';
   static String get couldNotLoadServers =>
       _isUrdu ? 'سرورز لوڈ نہیں ہو سکے۔' : 'Could not load servers.';
-  static String get retry =>
-      _isUrdu ? 'دوبارہ کوشش کریں' : 'Retry';
+  static String get retry => _isUrdu ? 'دوبارہ کوشش کریں' : 'Retry';
   static String get noServersFound =>
       _isUrdu ? 'کوئی سرور نہیں ملا۔' : 'No servers found.';
 
@@ -76,8 +74,7 @@ class AppStrings {
   static String get gigabit => '1GB+';
   static String get specialty => _isUrdu ? 'خصوصی' : 'Specialty';
   static String get searchHint => _isUrdu ? 'تلاش کریں…' : 'Search…';
-  static String get listening =>
-      _isUrdu ? 'سن رہا ہوں…' : 'Listening…';
+  static String get listening => _isUrdu ? 'سن رہا ہوں…' : 'Listening…';
   static String get voiceSearchNotAvailable => _isUrdu
       ? 'وائس سرچ ابھی دستیاب نہیں ہے۔'
       : 'Voice search is not available yet.';
@@ -85,17 +82,15 @@ class AppStrings {
       _isUrdu ? 'آپ کے لیے مفت' : 'Free use for you';
   static String get setAsCurrent =>
       _isUrdu ? 'موجودہ بنائیں' : 'Set as current';
-  static String get favoritesOnly =>
-      _isUrdu ? 'صرف پسندیدہ' : 'Favorites only';
+  static String get favoritesOnly => _isUrdu ? 'صرف پسندیدہ' : 'Favorites only';
   static String get noFavoritesYet => _isUrdu
       ? 'ابھی کوئی پسندیدہ نہیں — کسی سرور پر اسٹار دبائیں۔'
       : 'No favorites yet — tap the star on a server.';
   static String get noServersMatch => _isUrdu
       ? 'آپ کی تلاش سے کوئی سرور نہیں ملا۔'
       : 'No servers match your search.';
-  static String get fasterThanGigabit => _isUrdu
-      ? '1 Gbps سے تیز سرورز'
-      : 'Servers faster than 1 Gbps';
+  static String get fasterThanGigabit =>
+      _isUrdu ? '1 Gbps سے تیز سرورز' : 'Servers faster than 1 Gbps';
   static String get noGigabitServers => _isUrdu
       ? 'ابھی کوئی 1GB+ سرور نہیں — فہرست بدلتی رہتی ہے، تھوڑی دیر بعد دوبارہ دیکھیں۔'
       : 'No 1GB+ servers right now — the list changes often, check again later.';
@@ -106,7 +101,11 @@ class AppStrings {
   static String get lowestPing => _isUrdu ? 'کم ترین پنگ' : 'Lowest ping';
   static String get countryAZ => _isUrdu ? 'ملک ا تا ی' : 'Country A–Z';
 
-  // Server detail rows.
+  // Server detail screen.
+  static String get serverDetails =>
+      _isUrdu ? 'سرور کی تفصیل' : 'Server details';
+  static String get hostname => _isUrdu ? 'ہوسٹ نام' : 'Hostname';
+  static String get country => _isUrdu ? 'ملک' : 'Country';
   static String get ip => 'IP';
   static String get ping => _isUrdu ? 'پنگ' : 'Ping';
   static String get speed => _isUrdu ? 'رفتار' : 'Speed';
@@ -123,9 +122,8 @@ class AppStrings {
   static String get killSwitchSub => _isUrdu
       ? 'وی پی این بند ہو تو انٹرنیٹ روک دیں'
       : 'Block internet if the VPN drops';
-  static String get openSystemVpnSettings => _isUrdu
-      ? 'سسٹم وی پی این سیٹنگز کھولیں'
-      : 'Open system VPN settings';
+  static String get openSystemVpnSettings =>
+      _isUrdu ? 'سسٹم وی پی این سیٹنگز کھولیں' : 'Open system VPN settings';
   static String get killSwitchSystemNote => _isUrdu
       ? 'اینڈرائیڈ پر یہ سسٹم کی "Block connections without VPN" سیٹنگ ہے۔'
       : 'On Android this is the system "Block connections without VPN" setting.';
@@ -148,23 +146,23 @@ class AppStrings {
       _isUrdu ? 'پرائیویسی پالیسی' : 'Privacy Policy';
   static String get privacyBody => _isUrdu
       ? 'وی پی این مفت عوامی سرورز کے لیے ایک مفت کلائنٹ ہے۔ ایپ آپ کا '
-          'براؤزنگ ڈیٹا جمع نہیں کرتی۔ سرور رضاکار چلاتے ہیں، اس لیے رفتار '
-          'اور دستیابی مختلف ہو سکتی ہے۔ ایپ صرف آپ کی سیٹنگز اور پسندیدہ '
-          'چیزیں آپ کے ڈیوائس پر محفوظ کرتی ہے۔'
+            'براؤزنگ ڈیٹا جمع نہیں کرتی۔ سرور رضاکار چلاتے ہیں، اس لیے رفتار '
+            'اور دستیابی مختلف ہو سکتی ہے۔ ایپ صرف آپ کی سیٹنگز اور پسندیدہ '
+            'چیزیں آپ کے ڈیوائس پر محفوظ کرتی ہے۔'
       : 'VPN is a free client for free public servers. The app does '
-          'not collect your browsing data. Servers are run by '
-          'volunteers, so speed and availability vary. The app only '
-          'stores your settings and favorites on your device.';
+            'not collect your browsing data. Servers are run by '
+            'volunteers, so speed and availability vary. The app only '
+            'stores your settings and favorites on your device.';
   static String get helpFaq => _isUrdu ? 'مدد / سوالات' : 'Help / FAQ';
   static String get helpBody => _isUrdu
       ? 'مفت سرورز: فہرست سے کوئی بھی سرور چنیں — کسی اکاؤنٹ کی ضرورت نہیں۔\n\n'
-          'کنیکٹ: اینڈرائیڈ اور ونڈوز ایپس اوپن وی پی این سے کنیکٹ ہوتی ہیں؛ '
-          'ویب ورژن صرف پیش نظارہ ہے۔\n\n'
-          'مسئلہ ہو؟ سپورٹ سیکشن سے ایڈمن سے رابطہ کریں۔'
+            'کنیکٹ: اینڈرائیڈ اور ونڈوز ایپس اوپن وی پی این سے کنیکٹ ہوتی ہیں؛ '
+            'ویب ورژن صرف پیش نظارہ ہے۔\n\n'
+            'مسئلہ ہو؟ سپورٹ سیکشن سے ایڈمن سے رابطہ کریں۔'
       : 'Free servers: pick any server from the list — no account '
-          'needed.\n\nConnect: the Android and Windows apps connect '
-          'with OpenVPN; the web version is a preview only.\n\nStuck? '
-          'Contact the admin from the Support section.';
+            'needed.\n\nConnect: the Android and Windows apps connect '
+            'with OpenVPN; the web version is a preview only.\n\nStuck? '
+            'Contact the admin from the Support section.';
   static String get about => _isUrdu ? 'ایپ کے بارے میں' : 'About';
   static String get aboutBody => _isUrdu
       ? 'ورژن 1.0.0۔\nمفت سرورز شامل ہیں۔\nکنیکٹ اینڈرائیڈ فون پر ہوتا ہے۔'
