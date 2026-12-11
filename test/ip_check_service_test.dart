@@ -51,4 +51,48 @@ void main() {
 
     expect(await service.checkIp(), isNull);
   });
+
+  test('falls back to ipwho.is when ipinfo.io fails', () async {
+    final client = MockClient((request) async {
+      if (request.url.host == 'ipinfo.io') {
+        return http.Response('error', 500);
+      }
+      return http.Response(
+        '{"ip": "203.0.113.9", "success": true, "country_code": "JP", '
+        '"connection": {"org": "SoftEther Corporation"}}',
+        200,
+      );
+    });
+    final service = IpCheckService(client: client);
+
+    final info = await service.checkIp();
+
+    expect(info, isNotNull);
+    expect(info!.ip, '203.0.113.9');
+    expect(info.countryCode, 'JP');
+    expect(info.org, 'SoftEther Corporation');
+    expect(info.isPakistan, isFalse);
+  });
+
+  test('returns null when both sources fail', () async {
+    final client = MockClient((_) async => http.Response('error', 500));
+    final service = IpCheckService(client: client);
+
+    expect(await service.checkIp(), isNull);
+  });
+
+  test('ignores an ipwho.is failure flag', () async {
+    final client = MockClient((request) async {
+      if (request.url.host == 'ipinfo.io') {
+        return http.Response('error', 500);
+      }
+      return http.Response(
+        '{"success": false, "message": "rate limited"}',
+        200,
+      );
+    });
+    final service = IpCheckService(client: client);
+
+    expect(await service.checkIp(), isNull);
+  });
 }

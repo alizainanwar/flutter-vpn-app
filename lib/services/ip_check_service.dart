@@ -29,34 +29,75 @@ class PublicIpInfo {
   bool get isPakistan => countryCode.toUpperCase() == 'PK';
 }
 
-/// Fetches the device's public IP from ipinfo.io (free, no key).
+/// Fetches the device's public IP. Tries ipinfo.io first (free, no
+/// key), then ipwho.is as a fallback — some networks block one of
+/// them, and a single failed source used to leave the Home screen
+/// stuck on "Checking IP…" forever.
+///
 /// A null result means the check itself failed (no internet, or
-/// the service was unreachable) — it says nothing about the tunnel.
+/// both services unreachable) — it says nothing about the tunnel.
+/// Callers must show that as a failed check with a retry, not as
+/// "still checking".
 class IpCheckService {
   IpCheckService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
 
+  static const _timeout = Duration(seconds: 8);
+
   Future<PublicIpInfo?> checkIp() async {
+    return await _try(
+          Uri.parse('https://ipinfo.io/json'),
+          _parseIpinfo,
+        ) ??
+        await _try(
+          Uri.parse('https://ipwho.is/'),
+          _parseIpwho,
+        );
+  }
+
+  Future<PublicIpInfo?> _try(
+    Uri url,
+    PublicIpInfo? Function(Map<String, dynamic>) parse,
+  ) async {
     try {
-      final response = await _client
-          .get(Uri.parse('https://ipinfo.io/json'))
-          .timeout(const Duration(seconds: 8));
+      final response = await _client.get(url).timeout(_timeout);
       if (response.statusCode != 200) return null;
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ip = data['ip'] as String?;
-      final country = data['country'] as String?;
-      if (ip == null || ip.isEmpty || country == null || country.isEmpty) {
-        return null;
-      }
-      return PublicIpInfo(
-        ip: ip,
-        countryCode: country,
-        org: (data['org'] as String?) ?? '',
-      );
+      return parse(data);
     } catch (_) {
       return null;
     }
+  }
+
+  static PublicIpInfo? _parseIpinfo(Map<String, dynamic> data) {
+    final ip = data['ip'] as String?;
+    final country = data['country'] as String?;
+    if (ip == null || ip.isEmpty || country == null || country.isEmpty) {
+      return null;
+    }
+    return PublicIpInfo(
+      ip: ip,
+      countryCode: country,
+      org: (data['org'] as String?) ?? '',
+    );
+  }
+
+  static PublicIpInfo? _parseIpwho(Map<String, dynamic> data) {
+    if (data['success'] == false) return null;
+    final ip = data['ip'] as String?;
+    final country = data['country_code'] as String?;
+    if (ip == null || ip.isEmpty || country == null || country.isEmpty) {
+      return null;
+    }
+    final connection = data['connection'] as Map<String, dynamic>?;
+    return PublicIpInfo(
+      ip: ip,
+      countryCode: country,
+      org: (connection?['org'] as String?) ??
+          (connection?['isp'] as String?) ??
+          '',
+    );
   }
 
   void close() => _client.close();

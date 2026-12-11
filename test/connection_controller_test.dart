@@ -201,9 +201,64 @@ void main() {
     expect(connection.publicIp.value!.ip, '103.152.178.63');
     expect(connection.publicIp.value!.countryCode, 'JP');
     expect(connection.publicIp.value!.isPakistan, isFalse);
+    expect(connection.publicIpFailed.value, isFalse);
 
     await connection.disconnect();
     expect(connection.publicIp.value, isNull);
+    expect(connection.publicIpFailed.value, isFalse);
+  });
+
+  test('switching server while connected disconnects first', () async {
+    final (servers, connection, engine) = await setup();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    expect(connection.isConnected, isTrue);
+
+    final germany =
+        servers.servers.firstWhere((s) => s.country == 'Germany');
+    await connection.connect(germany);
+
+    expect(engine.disconnectCalled, isTrue);
+    expect(engine.lastConnectedServer?.country, 'Germany');
+    expect(connection.state.value, VpnConnectionState.connecting);
+    expect(connection.connectedServer.value?.country, 'Germany');
+
+    await connection.disconnect();
+  });
+
+  test('a failed IP check flags it instead of spinning forever', () async {
+    final servers = ServerController(
+      service: VpnGateService(
+        client: MockClient((_) async => http.Response(sampleCsv, 200)),
+      ),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    final engine = FakeVpnEngine();
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+      ipCheck: IpCheckService(
+        client: MockClient((_) async => http.Response('error', 500)),
+      ),
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+
+    await connection.connect();
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(connection.publicIp.value, isNull);
+    expect(connection.publicIpFailed.value, isTrue);
+
+    await connection.disconnect();
+    expect(connection.publicIpFailed.value, isFalse);
   });
 
   test('a Pakistan IP while connected means the traffic is leaking',

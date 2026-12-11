@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/connection_controller.dart';
 import '../controllers/nav_controller.dart';
 import '../controllers/server_controller.dart';
 import '../models/vpn_server.dart';
@@ -111,6 +114,15 @@ void showServerDetail(BuildContext context, VpnServer server) {
             controller.selectServer(server);
             Navigator.of(context).pop();
             nav.goHome();
+            // Already on a tunnel: switch to the new server right
+            // away instead of making the user tap power twice
+            // (disconnect, then connect).
+            if (Get.isRegistered<ConnectionController>()) {
+              final connection = Get.find<ConnectionController>();
+              if (connection.isConnected || connection.isConnecting) {
+                unawaited(connection.connect(server));
+              }
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.neon,

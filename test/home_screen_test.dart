@@ -8,8 +8,10 @@ import 'package:vpn_app/controllers/nav_controller.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/screens/main_screen.dart';
 import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/ip_check_service.dart';
 import 'package:vpn_app/services/vpn_engine.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
+import 'package:vpn_app/theme/app_strings.dart';
 
 import 'fake_vpn_engine.dart';
 import 'vpngate_parse_test.dart';
@@ -20,7 +22,13 @@ void main() {
 
   late FakeVpnEngine fakeEngine;
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  /// [ipCheck] answers the public-IP lookup without touching the
+  /// network (Japan by default); pass a failing one to test the
+  /// failed-check UI.
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    IpCheckService? ipCheck,
+  }) async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));
     final controller = ServerController(
       service: VpnGateService(client: client),
@@ -30,6 +38,17 @@ void main() {
     final connection = ConnectionController(
       engine: fakeEngine,
       servers: controller,
+      ipCheck:
+          ipCheck ??
+          IpCheckService(
+            client: MockClient(
+              (_) async => http.Response(
+                '{"ip": "103.152.178.63", "country": "JP", '
+                '"org": "SoftEther Corporation"}',
+                200,
+              ),
+            ),
+          ),
     );
     Get.put<ServerController>(controller);
     Get.put<NavController>(NavController());
@@ -93,6 +112,47 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Disconnected'), findsOneWidget);
+  });
+
+  testWidgets('connected home shows the public IP line', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byIcon(Icons.power_settings_new));
+    await tester.pump();
+    fakeEngine.emitState(VpnConnectionState.connected);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('IP: 103.152.178.63 • JP'), findsOneWidget);
+
+    // Stop the connection timer before the test ends.
+    fakeEngine.emitState(VpnConnectionState.disconnected);
+    await tester.pump();
+    await tester.pump();
+  });
+
+  testWidgets('a failed IP check shows a retry line, not a spinner',
+      (tester) async {
+    await pumpApp(
+      tester,
+      ipCheck: IpCheckService(
+        client: MockClient((_) async => http.Response('error', 500)),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.power_settings_new));
+    await tester.pump();
+    fakeEngine.emitState(VpnConnectionState.connected);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Checking IP…'), findsNothing);
+    expect(find.text(AppStrings.ipCheckFailed), findsOneWidget);
+
+    // Stop the connection timer before the test ends.
+    fakeEngine.emitState(VpnConnectionState.disconnected);
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('refused connect shows the permission error', (tester) async {

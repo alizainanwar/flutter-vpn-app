@@ -33,6 +33,14 @@ class AppStrings {
   static String get ipNotRouted => _isUrdu
       ? 'IP ابھی پاکستان کا ہے — ٹریفک VPN سے نہیں جا رہا'
       : 'IP is still Pakistan — traffic is NOT going through the VPN';
+  // Shown under the power button while connecting, naming the
+  // server being tried — so "Connecting..." is never a black box.
+  static String connectingTo(String country) =>
+      _isUrdu ? '$country سے کنیکٹ ہو رہا ہے…' : 'Connecting to $country…';
+  // Shown when the public-IP lookup itself failed (tap to retry).
+  static String get ipCheckFailed => _isUrdu
+      ? 'IP چیک نہیں ہو سکی — دوبارہ کوشش کے لیے دبائیں'
+      : "Couldn't check IP — tap to retry";
   static String get permissionDenied => _isUrdu
       ? 'وی پی این کی اجازت نہیں ملی۔'
       : 'VPN permission was refused.';

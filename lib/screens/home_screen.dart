@@ -41,7 +41,10 @@ class HomeScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _CurrentServerCard(
-                  server: current,
+                  // While connected, show the server the tunnel is
+                  // actually on — the list can be empty (e.g. a
+                  // filter is active) while the tunnel stays up.
+                  server: connection.connectedServer.value ?? current,
                   isLoading: isLoading,
                   error: error,
                   onRetry: controller.loadServers,
@@ -200,6 +203,14 @@ class _HintLine extends StatelessWidget {
     if (state == VpnConnectionState.disconnected) {
       return Text(
         AppStrings.tapToConnect,
+        style: TextStyle(color: AppColors.muted),
+      );
+    }
+    if (state == VpnConnectionState.connecting) {
+      final server = connection.connectedServer.value;
+      if (server == null) return const SizedBox.shrink();
+      return Text(
+        AppStrings.connectingTo(server.country),
         style: TextStyle(color: AppColors.muted),
       );
     }
@@ -420,6 +431,27 @@ class _PublicIpLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = connection.publicIp.value;
+    if (info == null && connection.publicIpFailed.value) {
+      return GestureDetector(
+        onTap: connection.refreshPublicIp,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.refresh, size: 14, color: AppColors.muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                AppStrings.ipCheckFailed,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (info == null) {
       return Row(
         mainAxisSize: MainAxisSize.min,

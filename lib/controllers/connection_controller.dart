@@ -37,6 +37,11 @@ class ConnectionController extends GetxController {
   /// traffic is leaking past the tunnel.
   final publicIp = Rxn<PublicIpInfo>();
 
+  /// True when the last IP check failed (both lookup services
+  /// unreachable) — the Home screen shows a retry instead of
+  /// spinning on "Checking IP…" forever.
+  final publicIpFailed = false.obs;
+
   /// Seconds since the tunnel came up.
   final connectedSeconds = 0.obs;
 
@@ -119,6 +124,13 @@ class ConnectionController extends GetxController {
           'Connect works in the Android app — the web version is a preview only.';
       state.value = VpnConnectionState.error;
       return;
+    }
+    // Switching server while a tunnel is up: bring the old tunnel
+    // down first, then start the new one. Starting a second
+    // session on top of a live one leaves the app stuck on
+    // "Connecting..." on some phones.
+    if (isConnected || isConnecting) {
+      await disconnect();
     }
     _attempts = _buildAttempts(target);
     _attemptIndex = 0;
@@ -209,6 +221,7 @@ class ConnectionController extends GetxController {
     state.value = VpnConnectionState.disconnected;
     connectedServer.value = null;
     publicIp.value = null;
+    publicIpFailed.value = false;
     downloadBps.value = 0;
     uploadBps.value = 0;
     _stopTimer();
@@ -223,10 +236,12 @@ class ConnectionController extends GetxController {
   }
 
   Future<void> _fetchPublicIp() async {
+    publicIpFailed.value = false;
     final info = await _ipCheck.checkIp();
     // The user may have disconnected while the check was in flight.
     if (!isConnected) return;
     publicIp.value = info;
+    publicIpFailed.value = info == null;
   }
 
   Future<void> openSystemVpnSettings() => _engine.openSystemVpnSettings();
@@ -247,6 +262,7 @@ class ConnectionController extends GetxController {
       if (next == VpnConnectionState.disconnected) {
         connectedServer.value = null;
         publicIp.value = null;
+        publicIpFailed.value = false;
         downloadBps.value = 0;
         uploadBps.value = 0;
       }
