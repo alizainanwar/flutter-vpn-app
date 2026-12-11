@@ -42,7 +42,10 @@ class OpenVpnEngine implements VpnEngine {
     _listening = true;
     _openvpn.stageStream.listen(_onStage);
     _openvpn.statusStream.listen(_onStatus);
-    _openvpn.initialize();
+    // The connection notification shows "<Country> VPN" (the name
+    // passed to connect) with live traffic counters, refreshed by
+    // the service while connected and removed on disconnect.
+    _openvpn.initialize(showTrafficInNotification: true);
   }
 
   void _onStage(VPNStage stage) {

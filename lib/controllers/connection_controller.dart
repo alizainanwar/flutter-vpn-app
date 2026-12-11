@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../models/vpn_server.dart';
 import '../services/ip_check_service.dart';
+import '../services/notification_permission.dart';
 import '../services/vpn_engine.dart';
 import 'server_controller.dart';
 import 'settings_controller.dart';
@@ -16,16 +17,24 @@ class ConnectionController extends GetxController {
     ServerController? servers,
     SettingsController? settings,
     IpCheckService? ipCheck,
+    Future<void> Function()? requestNotificationPermission,
     this.connectStartTimeout = const Duration(seconds: 15),
   }) : _engine = engine ?? createVpnEngine(),
        _servers = servers,
        _settings = settings,
-       _ipCheck = ipCheck ?? IpCheckService();
+       _ipCheck = ipCheck ?? IpCheckService(),
+       _requestNotificationPermission =
+           requestNotificationPermission ??
+           NotificationPermission.requestIfNeeded;
 
   final VpnEngine _engine;
   final ServerController? _servers;
   final SettingsController? _settings;
   final IpCheckService _ipCheck;
+
+  /// Android 13+ shade notification permission, asked on connect.
+  /// Denied is fine — the VPN works without the notification.
+  final Future<void> Function() _requestNotificationPermission;
 
   /// How long one connect attempt may take to *start* (the native
   /// side answering). The native start can hang forever — e.g. a
@@ -128,6 +137,11 @@ class ConnectionController extends GetxController {
       errorMessage.value = 'No server picked yet.';
       return;
     }
+    // Shade notification permission (Android 13+), asked once per
+    // run and never blocking the connect.
+    unawaited(
+      _requestNotificationPermission().catchError((_) {}),
+    );
     if (!_engine.supportsConnect) {
       errorMessage.value =
           'Connect works in the Android app — the web version is a preview only.';

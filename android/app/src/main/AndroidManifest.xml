@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Voice search (speech_to_text) needs the microphone. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Android 13+: show the VPN connection notification
+         (country + live traffic) in the shade. Requested at
+         runtime on connect; VPN works without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="VPN"
         android:name="${applicationName}"

@@ -370,4 +370,38 @@ void main() {
     expect(formatSpeed(1500), '1.50 KBp/s');
     expect(formatSpeed(1234567), '1.23 MBp/s');
   });
+
+  test('connect asks for notification permission, never blocks',
+      () async {
+    final client = MockClient((_) async => http.Response(sampleCsv, 200));
+    final servers = ServerController(
+      countryCacheStore: MemoryCountryCacheStore(),
+      service: VpnGateService(client: client),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    var asks = 0;
+    final engine = FakeVpnEngine();
+    final connection = ConnectionController(
+      engine: engine,
+      servers: servers,
+      ipCheck: _japanIpCheck(),
+      requestNotificationPermission: () async {
+        asks++;
+        throw StateError('denied');
+      },
+    );
+    Get.put<ServerController>(servers);
+    Get.put<ConnectionController>(connection);
+    servers.onInit();
+    connection.onInit();
+    await servers.loadServers();
+
+    await connection.connect();
+    await Future<void>.delayed(Duration.zero);
+
+    // Asked once, and the failure did not stop the connect.
+    expect(asks, 1);
+    expect(engine.lastConnectedServer?.country, 'Japan');
+    expect(connection.state.value, VpnConnectionState.connecting);
+  });
 }
