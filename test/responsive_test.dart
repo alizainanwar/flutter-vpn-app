@@ -137,11 +137,12 @@ void main() {
     expect(find.text('Devices'), findsOneWidget);
     expect(find.text('Specialty'), findsOneWidget);
 
-    // Scroll to the bottom (Pro card) and back up.
+    // Scroll to the bottom and back up. No Pro/Premium anywhere.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Pro Server use'), findsOneWidget);
+    expect(find.text('Pro Server use'), findsNothing);
+    expect(find.text('Premium'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1200));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -180,15 +181,11 @@ void main() {
     expect(find.text('Set as current'), findsNothing);
   });
 
-  testWidgets('about and premium dialogs fit at 320x568', (tester) async {
+  testWidgets('about dialog fits at 320x568', (tester) async {
     await pumpApp(tester, size: const Size(320, 568));
 
-    await tester.tap(find.text('Premium'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Premium servers need a subscription.'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    // No Premium pill on Home anymore.
+    expect(find.text('Premium'), findsNothing);
 
     await openDrawer(tester);
     await scrollDrawerToBottom(tester);

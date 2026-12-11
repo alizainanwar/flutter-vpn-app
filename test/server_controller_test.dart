@@ -71,12 +71,29 @@ void main() {
     controller.onInit();
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final best = controller.bestServerPerCountry;
-    // Two Japans in the sample, one Germany: one row per country.
+    // Two Japans in the sample, one Germany: one row per country,
+    // fastest first (Specialty is the best-of-the-best showcase).
     expect(best.length, 2);
     expect(best[0].country, 'Japan');
     // The faster Japan (387 Mbps), not the slower one (234 Mbps).
     expect(best[0].hostname, 'public-vpn-197');
     expect(best[1].country, 'Germany');
+  });
+
+  test('country A-Z shows one row per country, alphabetical', () async {
+    final controller = _makeController();
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    controller.setSort(ServerSort.name);
+    final visible = controller.visibleServers;
+    // Not two Japan rows burying Germany: one row per country.
+    expect(visible.length, 2);
+    expect(visible[0].country, 'Germany');
+    expect(visible[1].country, 'Japan');
+    expect(visible[1].hostname, 'public-vpn-197');
+    // Fastest sort still shows every server.
+    controller.setSort(ServerSort.fastest);
+    expect(controller.visibleServers.length, 3);
   });
 
   test('bestServerPerCountry follows the search filter', () async {

@@ -54,10 +54,6 @@ class AppStrings {
       : 'Connect works in the Android app — the web version is a preview only.';
   static String get download => _isUrdu ? 'ڈاؤن لوڈ' : 'Download';
   static String get upload => _isUrdu ? 'اپ لوڈ' : 'Upload';
-  static String get premium => _isUrdu ? 'پریمیم' : 'Premium';
-  static String get premiumBody => _isUrdu
-      ? 'پریمیم سرورز کے لیے سبسکرپشن چاہیے۔'
-      : 'Premium servers need a subscription.';
   static String get loadingServers =>
       _isUrdu ? 'سرورز لوڈ ہو رہے ہیں…' : 'Loading servers…';
   static String get couldNotLoadServers =>
@@ -87,10 +83,6 @@ class AppStrings {
       : 'Voice search is not available yet.';
   static String get freeUseForYou =>
       _isUrdu ? 'آپ کے لیے مفت' : 'Free use for you';
-  static String get proServerUse => _isUrdu ? 'پرو سرور' : 'Pro Server use';
-  static String get proCard => _isUrdu
-      ? 'پرو سرورز کے لیے سبسکرپشن چاہیے اور وہ مفت فہرست میں نہیں ہیں۔'
-      : 'Pro servers need a subscription and are not part of the free list.';
   static String get setAsCurrent =>
       _isUrdu ? 'موجودہ بنائیں' : 'Set as current';
   static String get favoritesOnly =>

@@ -8,7 +8,6 @@ import '../models/vpn_server.dart';
 import '../services/vpn_engine.dart';
 import '../theme/app_strings.dart';
 import '../theme/app_theme.dart';
-import '../widgets/about_dialog.dart';
 import '../widgets/country_flag.dart';
 import '../widgets/power_button.dart';
 import '../widgets/signal_bars.dart';
@@ -228,31 +227,6 @@ class _TopBar extends StatelessWidget {
           IconButton(
             onPressed: () => Get.find<NavController>().openDrawer(),
             icon: Icon(Icons.menu, color: AppColors.text),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => showPremiumInfoDialog(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.star, size: 14, color: AppColors.star),
-                  SizedBox(width: 4),
-                  Text(
-                    AppStrings.premium,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),

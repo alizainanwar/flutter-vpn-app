@@ -56,10 +56,11 @@ void main() {
     expect(find.text('Japan'), findsWidgets);
     expect(find.text('Germany'), findsOneWidget);
 
-    // The "Pro Server use" section sits below the list — scroll to it.
+    // No Pro/Premium section anywhere in the app.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await tester.pumpAndSettle();
-    expect(find.text('Pro Server use'), findsOneWidget);
+    expect(find.text('Pro Server use'), findsNothing);
+    expect(find.text('Premium'), findsNothing);
 
     // Scroll back to the top before searching.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1000));

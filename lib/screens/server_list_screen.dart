@@ -17,7 +17,7 @@ import '../widgets/sort_chips.dart';
 
 /// Server list screen, matching the reference design:
 /// back + "Server" title + settings, search bar, Countries / Devices /
-/// Specialty tabs, "Free use for you" and "Pro Server use" sections.
+/// Specialty tabs, "Free use for you" section.
 class ServerListScreen extends StatelessWidget {
   const ServerListScreen({super.key});
 
@@ -405,16 +405,7 @@ class _CountriesTab extends StatelessWidget {
                       );
                     },
                   ),
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SectionHeader(AppStrings.proServerUse),
-                        _ProCard(),
-                        SizedBox(height: 24),
-                      ],
-                    ),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
             );
@@ -428,9 +419,8 @@ class _CountriesTab extends StatelessWidget {
       showServerDetail(context, server);
 }
 
-/// Specialty tab: one server per country — the best one. Same tiles
-/// and detail dialog as Countries, no sort chips (the ranking is the
-/// sort: fastest first).
+/// Specialty tab: one server per country — the best one, fastest
+/// first. Same tiles and detail dialog as Countries, no sort chips.
 class _SpecialtyTab extends StatelessWidget {
   const _SpecialtyTab({required this.controller});
 
@@ -499,16 +489,7 @@ class _SpecialtyTab extends StatelessWidget {
                 );
               },
             ),
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _SectionHeader(AppStrings.proServerUse),
-                  _ProCard(),
-                  SizedBox(height: 24),
-                ],
-              ),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         ),
       );
@@ -569,34 +550,6 @@ class _FavoritesBanner extends StatelessWidget {
           GestureDetector(
             onTap: onClear,
             child: Icon(Icons.close, size: 18, color: AppColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProCard extends StatelessWidget {
-  const _ProCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.lock, color: AppColors.muted),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              AppStrings.proCard,
-              style: TextStyle(color: AppColors.muted),
-            ),
           ),
         ],
       ),

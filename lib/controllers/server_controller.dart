@@ -153,6 +153,15 @@ class ServerController extends GetxController {
           .toList();
     }
 
+    // Country A–Z is a country list, not a server dump: one row
+    // per country (its best server), alphabetical. With every
+    // server shown, dozens of Japan/Korea rows bury the other
+    // countries and they look missing. Favorites view keeps every
+    // favorite, so nothing the user starred is hidden there.
+    if (sort.value == ServerSort.name && !showFavoritesOnly.value) {
+      filtered = _bestPerCountry(filtered);
+    }
+
     switch (sort.value) {
       case ServerSort.fastest:
         filtered.sort((a, b) => b.speedBps.compareTo(a.speedBps));
@@ -181,11 +190,24 @@ class ServerController extends GetxController {
   }
 
   /// One server per country: the best one — fastest speed, lowest
-  /// ping on a tie. Built from the visible (searched/filtered) list,
-  /// fastest country first.
+  /// ping on a tie. Ordered fastest first, so Specialty is the
+  /// best-of-the-best showcase; unknown-speed countries (second
+  /// source) follow in A–Z. Every country is present — for finding
+  /// a specific country, the A–Z sort lists one row per country.
+  /// Built from the visible (searched/filtered) list.
   List<VpnServer> get bestServerPerCountry {
+    final list = _bestPerCountry(visibleServers);
+    list.sort((a, b) {
+      final bySpeed = b.speedBps.compareTo(a.speedBps);
+      if (bySpeed != 0) return bySpeed;
+      return a.country.compareTo(b.country);
+    });
+    return list;
+  }
+
+  List<VpnServer> _bestPerCountry(List<VpnServer> servers) {
     final best = <String, VpnServer>{};
-    for (final server in visibleServers) {
+    for (final server in servers) {
       final current = best[server.countryCode];
       if (current == null ||
           server.speedBps > current.speedBps ||
@@ -194,9 +216,7 @@ class ServerController extends GetxController {
         best[server.countryCode] = server;
       }
     }
-    final list = best.values.toList();
-    list.sort((a, b) => b.speedBps.compareTo(a.speedBps));
-    return list;
+    return best.values.toList();
   }
 
   /// Unknown ping (0) ranks behind every measured ping.
