@@ -90,9 +90,12 @@ void showServerDetail(BuildContext context, VpnServer server) {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _DetailRow(AppStrings.ip, server.ip),
-          _DetailRow(AppStrings.ping, '${server.ping} ms'),
+          _DetailRow(AppStrings.ping, server.pingText),
           _DetailRow(AppStrings.speed, server.speedText),
-          _DetailRow(AppStrings.sessions, '${server.sessions}'),
+          _DetailRow(
+            AppStrings.sessions,
+            server.sessions > 0 ? '${server.sessions}' : '—',
+          ),
           _DetailRow(AppStrings.uptime, server.uptimeText),
           const SizedBox(height: 12),
           Text(

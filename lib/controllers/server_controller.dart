@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../controllers/settings_controller.dart';
 import '../models/vpn_server.dart';
 import '../services/favorites_store.dart';
+import '../services/vpnbook_service.dart';
 import '../services/vpngate_service.dart';
 
 enum ServerSort { fastest, lowestPing, name }
@@ -12,13 +13,16 @@ enum ServerSort { fastest, lowestPing, name }
 class ServerController extends GetxController {
   ServerController({
     VpnGateService? service,
+    VpnBookService? vpnBookService,
     FavoritesStore? favoritesStore,
     SettingsController? settings,
   }) : _service = service ?? VpnGateService(),
+       _vpnBookService = vpnBookService ?? VpnBookService(),
        _favoritesStore = favoritesStore ?? GetStorageFavoritesStore(),
        _settings = settings;
 
   final VpnGateService _service;
+  final VpnBookService _vpnBookService;
   final FavoritesStore _favoritesStore;
 
   /// Null in tests that do not wire settings; favorites-first is off then.
@@ -43,26 +47,53 @@ class ServerController extends GetxController {
     loadServers();
   }
 
+  /// Loads both server sources side by side and publishes each
+  /// list as soon as it lands, so a slow second source never holds
+  /// up the main list. The error shows only when nothing loaded.
   Future<void> loadServers() async {
     isLoading.value = true;
     errorMessage.value = '';
-    try {
-      final list = await _service.fetchServers();
-      servers.assignAll(list);
+    List<VpnServer>? main;
+    List<VpnServer>? extra;
+    Object? mainError;
+
+    void publish() {
+      final combined = [...?main, ...?extra];
+      if (combined.isEmpty) return;
+      servers.assignAll(combined);
       final selected = selectedServer.value;
       if (selected != null &&
-          !list.any((s) => s.hostname == selected.hostname)) {
+          !combined.any((s) => s.hostname == selected.hostname)) {
         selectedServer.value = null;
       }
-      if (list.isEmpty) {
-        errorMessage.value = 'No servers found right now. Try again.';
-      }
-    } catch (e) {
-      errorMessage.value =
-          'Could not load servers. Check your internet and try again.';
-    } finally {
-      isLoading.value = false;
     }
+
+    final mainFuture = _service
+        .fetchServers()
+        .then((list) {
+          main = list;
+          publish();
+        })
+        .catchError((Object e) {
+          mainError = e;
+        });
+    // The second source never errors the screen: it just adds its
+    // servers when it can.
+    final extraFuture = _vpnBookService
+        .fetchServers()
+        .then((list) {
+          extra = list;
+          publish();
+        })
+        .catchError((_) {});
+
+    await Future.wait([mainFuture, extraFuture]);
+    if (servers.isEmpty) {
+      errorMessage.value = mainError != null
+          ? 'Could not load servers. Check your internet and try again.'
+          : 'No servers found right now. Try again.';
+    }
+    isLoading.value = false;
   }
 
   void setSearch(String value) => searchQuery.value = value.trim();
@@ -127,7 +158,10 @@ class ServerController extends GetxController {
         filtered.sort((a, b) => b.speedBps.compareTo(a.speedBps));
         break;
       case ServerSort.lowestPing:
-        filtered.sort((a, b) => a.ping.compareTo(b.ping));
+        // Unknown ping (0) sorts last, not first.
+        filtered.sort(
+          (a, b) => _pingRank(a.ping).compareTo(_pingRank(b.ping)),
+        );
         break;
       case ServerSort.name:
         filtered.sort((a, b) => a.country.compareTo(b.country));
@@ -156,7 +190,7 @@ class ServerController extends GetxController {
       if (current == null ||
           server.speedBps > current.speedBps ||
           (server.speedBps == current.speedBps &&
-              server.ping < current.ping)) {
+              _pingRank(server.ping) < _pingRank(current.ping))) {
         best[server.countryCode] = server;
       }
     }
@@ -164,4 +198,7 @@ class ServerController extends GetxController {
     list.sort((a, b) => b.speedBps.compareTo(a.speedBps));
     return list;
   }
+
+  /// Unknown ping (0) ranks behind every measured ping.
+  static int _pingRank(int ping) => ping > 0 ? ping : 1 << 30;
 }

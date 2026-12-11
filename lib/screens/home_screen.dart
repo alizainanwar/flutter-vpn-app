@@ -366,7 +366,7 @@ class _CurrentServerCard extends StatelessWidget {
         SignalBars(ping: current.ping),
         const SizedBox(width: 8),
         Text(
-          '${current.ping} ms',
+          current.pingText,
           style: TextStyle(
             color: AppColors.neon,
             fontWeight: FontWeight.w600,

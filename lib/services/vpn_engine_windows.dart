@@ -37,6 +37,7 @@ class WindowsVpnEngine implements VpnEngine {
   VpnConnectionState _state = VpnConnectionState.disconnected;
   Process? _process;
   File? _configFile;
+  File? _authFile;
   StreamSubscription<String>? _stdoutSub;
   StreamSubscription<String>? _stderrSub;
 
@@ -61,15 +62,30 @@ class WindowsVpnEngine implements VpnEngine {
       _setState(VpnConnectionState.error);
       return false;
     }
-    final config = prepareConfig(
+    var config = prepareConfig(
       utf8.decode(base64.decode(base64.normalize(server.configBase64))),
       useTcp: useTcp,
+      fixedProtocol: server.fixedProtocol,
     );
     final dir = Directory(
       '${_tempDirOverride ?? Directory.systemTemp.path}'
       '${Platform.pathSeparator}vpn_app',
     );
     await dir.create(recursive: true);
+    // Configs with `auth-user-pass` need the login in a file —
+    // without one OpenVPN waits for console input that never comes.
+    if (server.username != null && server.password != null) {
+      _authFile = File(
+        '${dir.path}${Platform.pathSeparator}auth.txt',
+      );
+      await _authFile!.writeAsString(
+        '${server.username}\n${server.password}\n',
+      );
+      config = config.replaceAllMapped(
+        RegExp(r'^auth-user-pass\s*$', multiLine: true),
+        (_) => 'auth-user-pass ${_authFile!.path}',
+      );
+    }
     _configFile = File(
       '${dir.path}${Platform.pathSeparator}${configFileName(server.hostname)}',
     );
@@ -167,6 +183,13 @@ class WindowsVpnEngine implements VpnEngine {
     _configFile = null;
     try {
       await file?.delete();
+    } catch (_) {
+      // Temp file already gone: ignore.
+    }
+    final auth = _authFile;
+    _authFile = null;
+    try {
+      await auth?.delete();
     } catch (_) {
       // Temp file already gone: ignore.
     }

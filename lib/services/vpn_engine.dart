@@ -119,8 +119,18 @@ String applyProtocol(String config, {required bool useTcp}) {
 /// "Connected". Blocking IPv6 forces the browser onto IPv4 through
 /// the tunnel. The bundled engine is OpenVPN 2.7, which supports
 /// this option (verified in the native library).
-String prepareConfig(String config, {required bool useTcp}) {
-  var out = applyProtocol(config, useTcp: useTcp);
+///
+/// [fixedProtocol] configs keep their own proto/port (the second
+/// server source only listens on its published ports); routing,
+/// DNS and IPv6 handling still apply.
+String prepareConfig(
+  String config, {
+  required bool useTcp,
+  bool fixedProtocol = false,
+}) {
+  var out = fixedProtocol
+      ? config
+      : applyProtocol(config, useTcp: useTcp);
   if (!RegExp(r'^redirect-gateway\b', multiLine: true).hasMatch(out)) {
     out = '$out\nredirect-gateway def1';
   }

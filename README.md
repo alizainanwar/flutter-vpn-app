@@ -5,7 +5,8 @@ country, check speed and ping, and pick a server to connect to.
 
 ## Features
 
-- Live server list (free, no account or key needed)
+- Live server list (free, no account or key needed), including
+  servers in the US, Canada, UK, Germany and France
 - Connect on Android with OpenVPN — first connect asks for the
   VPN permission
 - Connect on Windows with the bundled OpenVPN binary — no separate

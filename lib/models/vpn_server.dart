@@ -11,20 +11,45 @@ class VpnServer {
     required this.sessions,
     required this.uptimeMs,
     required this.configBase64,
+    this.username,
+    this.password,
+    this.fixedProtocol = false,
   });
 
   final String hostname;
   final String ip;
   final int score;
-  final int ping; // ms
-  final int speedBps; // bits per second
+
+  /// Milliseconds. 0 means unknown (shown as "—", never as 0 ms).
+  final int ping;
+
+  /// Bits per second. 0 means unknown (shown as "—").
+  final int speedBps;
   final String country;
   final String countryCode; // e.g. JP
+
+  /// 0 means unknown.
   final int sessions;
+
+  /// 0 means unknown.
   final int uptimeMs;
   final String configBase64; // OpenVPN config, base64 — used by the OpenVPN engine
 
+  /// Login for configs with `auth-user-pass`. Null when the config
+  /// needs no login.
+  final String? username;
+  final String? password;
+
+  /// True when the config must be used exactly as shipped (its own
+  /// proto/port), instead of the protocol setting rewriting it.
+  /// The second server source only listens on its published ports,
+  /// so rewriting to UDP 1194 would break the connect.
+  final bool fixedProtocol;
+
+  String get pingText => ping > 0 ? '$ping ms' : '—';
+
   String get speedText {
+    if (speedBps <= 0) return '—';
     if (speedBps >= 1000000000) {
       return '${(speedBps / 1000000000).toStringAsFixed(1)} Gbps';
     }
@@ -38,6 +63,7 @@ class VpnServer {
   }
 
   String get uptimeText {
+    if (uptimeMs <= 0) return '—';
     final days = uptimeMs ~/ 86400000;
     if (days >= 1) return '$days day${days == 1 ? '' : 's'}';
     final hours = uptimeMs ~/ 3600000;

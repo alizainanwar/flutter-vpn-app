@@ -22,9 +22,19 @@ class ServerTile extends StatelessWidget {
   final VoidCallback onTap;
 
   Color _pingColor(int ping) {
+    if (ping <= 0) return AppColors.muted;
     if (ping <= 50) return AppColors.neon;
     if (ping <= 150) return AppColors.amber;
     return AppColors.danger;
+  }
+
+  /// IP alone when the source publishes no sessions/uptime,
+  /// instead of a misleading "0 sessions • up —".
+  String get _subtitle {
+    if (server.sessions <= 0 && server.uptimeMs <= 0) {
+      return server.ip;
+    }
+    return '${server.ip}  •  ${server.sessions} sessions  •  up ${server.uptimeText}';
   }
 
   @override
@@ -60,7 +70,7 @@ class ServerTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${server.ip}  •  ${server.sessions} sessions  •  up ${server.uptimeText}',
+                      _subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -79,7 +89,7 @@ class ServerTile extends StatelessWidget {
                   SignalBars(ping: server.ping),
                   const SizedBox(height: 4),
                   Text(
-                    '${server.ping} ms',
+                    server.pingText,
                     style: TextStyle(
                       color: _pingColor(server.ping),
                       fontSize: 12,

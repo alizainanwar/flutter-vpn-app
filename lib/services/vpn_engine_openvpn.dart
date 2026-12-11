@@ -80,8 +80,14 @@ class OpenVpnEngine implements VpnEngine {
     final config = prepareConfig(
       utf8.decode(base64.decode(base64.normalize(server.configBase64))),
       useTcp: useTcp,
+      fixedProtocol: server.fixedProtocol,
     );
-    return _openvpn.connect(config, '${server.country} VPN');
+    return _openvpn.connect(
+      config,
+      '${server.country} VPN',
+      username: server.username,
+      password: server.password,
+    );
   }
 
   @override

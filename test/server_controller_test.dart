@@ -4,14 +4,23 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/vpnbook_service.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 
 import 'vpngate_parse_test.dart';
+
+/// Second source off by default in tests (page fails → no extra
+/// servers), so existing counts stay about the main list.
+VpnBookService _noExtraServers() => VpnBookService(
+  client: MockClient((_) async => http.Response('down', 500)),
+  ping: (ip) async => null,
+);
 
 ServerController _makeController({int status = 200, String body = sampleCsv}) {
   final client = MockClient((_) async => http.Response(body, status));
   return ServerController(
     service: VpnGateService(client: client),
+    vpnBookService: _noExtraServers(),
     favoritesStore: MemoryFavoritesStore(),
   );
 }
@@ -114,5 +123,48 @@ void main() {
     controller.onInit();
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(controller.errorMessage.value, isNotEmpty);
+  });
+
+  test('second source servers merge into the list', () async {
+    const page = r'''
+<script>"{\"servers\":[{\"id\":\"us16\",\"name\":\"US Server 1\",\"hostname\":\"us16.example.com\",\"ipAddress\":\"203.0.113.16\",\"countryCode\":\"US\",\"countryName\":\"United States\"}]}"</script>
+<p>Username: vpnbook. Password: testpass123.</p>
+''';
+    final bookClient = MockClient((request) async {
+      if (request.url.path == '/freevpn/openvpn') {
+        return http.Response(page, 200);
+      }
+      return http.Response(
+        'client\nproto tcp\nremote 203.0.113.16 443\nauth-user-pass\n',
+        200,
+      );
+    });
+    final gateClient = MockClient(
+      (_) async => http.Response(sampleCsv, 200),
+    );
+    final controller = ServerController(
+      service: VpnGateService(client: gateClient),
+      vpnBookService: VpnBookService(
+        client: bookClient,
+        ping: (ip) async => 210,
+      ),
+      favoritesStore: MemoryFavoritesStore(),
+    );
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    // 3 main-list servers + 1 second-source US server.
+    expect(controller.servers.length, 4);
+    expect(controller.errorMessage.value, isEmpty);
+    controller.setSearch('united states');
+    expect(controller.visibleServers.length, 1);
+    expect(controller.visibleServers.first.fixedProtocol, isTrue);
+    // Specialty surfaces the US server as its country's best.
+    controller.setSearch('');
+    final specialty = controller.bestServerPerCountry;
+    expect(
+      specialty.any((s) => s.countryCode == 'US'),
+      isTrue,
+    );
   });
 }

@@ -4,12 +4,14 @@ import '../theme/app_theme.dart';
 
 /// Signal strength bars, derived from ping:
 /// 4 bars at <= 50 ms, 3 at <= 100 ms, 2 at <= 200 ms, else 1.
+/// Unknown ping (0) shows no filled bars.
 class SignalBars extends StatelessWidget {
   const SignalBars({super.key, required this.ping});
 
   final int ping;
 
   int get _filled {
+    if (ping <= 0) return 0;
     if (ping <= 50) return 4;
     if (ping <= 100) return 3;
     if (ping <= 200) return 2;
