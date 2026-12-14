@@ -82,6 +82,8 @@ void main() {
     await tester.tap(find.byTooltip('Servers'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Germany'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Germany'));
     await tester.pumpAndSettle();
     expect(find.text('Set as current'), findsOneWidget);
@@ -103,6 +105,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Favorite the Germany server (its tile's star).
+    await tester.ensureVisible(find.byIcon(Icons.star_border).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.star_border).last);
     await tester.pumpAndSettle();
 
@@ -112,5 +116,31 @@ void main() {
     expect(find.text('Favorites only'), findsOneWidget);
     expect(find.text('Germany'), findsOneWidget);
     expect(find.text('Japan'), findsNothing);
+  });
+
+  testWidgets('List 1 / List 2 chips separate the server lists',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Servers'));
+    await tester.pumpAndSettle();
+
+    // Sample servers are all List 1; List 2 is empty here.
+    expect(find.text('List 1 (3)'), findsOneWidget);
+    expect(find.text('List 2 (0)'), findsOneWidget);
+    expect(find.text('List 3 (0)'), findsOneWidget);
+    expect(find.text('Japan'), findsWidgets);
+
+    await tester.tap(find.text('List 2 (0)'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No servers in this list right now.'),
+      findsOneWidget,
+    );
+    expect(find.text('Japan'), findsNothing);
+
+    await tester.tap(find.text('List 1 (3)'));
+    await tester.pumpAndSettle();
+    expect(find.text('List 1'), findsOneWidget);
+    expect(find.text('Japan'), findsWidgets);
   });
 }

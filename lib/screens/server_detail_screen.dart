@@ -137,6 +137,14 @@ class ServerDetailScreen extends StatelessWidget {
                         _InfoRow(AppStrings.ip, server.ip),
                         _InfoRow(AppStrings.hostname, server.hostname),
                         _InfoRow(AppStrings.country, server.country),
+                        _InfoRow(
+                          AppStrings.serverList,
+                          switch (server.source) {
+                            2 => AppStrings.list2,
+                            3 => AppStrings.list3,
+                            _ => AppStrings.list1,
+                          },
+                        ),
                       ],
                     ),
                   ),

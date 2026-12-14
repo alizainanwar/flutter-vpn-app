@@ -94,6 +94,7 @@ class VpnBookService {
         username: username,
         password: password,
         fixedProtocol: true,
+        source: 2,
       );
     } catch (_) {
       return null;

@@ -80,6 +80,14 @@ class AppStrings {
       : 'Voice search is not available yet.';
   static String get freeUseForYou =>
       _isUrdu ? 'آپ کے لیے مفت' : 'Free use for you';
+  static String get allLists => _isUrdu ? 'سب' : 'All';
+  static String get list1 => 'List 1';
+  static String get list2 => 'List 2';
+  static String get list3 => 'List 3';
+  static String get noServersInList => _isUrdu
+      ? 'اس فہرست میں ابھی کوئی سرور نہیں۔'
+      : 'No servers in this list right now.';
+  static String get serverList => _isUrdu ? 'فہرست' : 'List';
   static String get setAsCurrent =>
       _isUrdu ? 'موجودہ بنائیں' : 'Set as current';
   static String get favoritesOnly => _isUrdu ? 'صرف پسندیدہ' : 'Favorites only';

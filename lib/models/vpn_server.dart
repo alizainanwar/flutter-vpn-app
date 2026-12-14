@@ -14,6 +14,7 @@ class VpnServer {
     this.username,
     this.password,
     this.fixedProtocol = false,
+    this.source = 1,
   });
 
   final String hostname;
@@ -45,6 +46,11 @@ class VpnServer {
   /// The second server source only listens on its published ports,
   /// so rewriting to UDP 1194 would break the connect.
   final bool fixedProtocol;
+
+  /// Which server list this came from: 1 = main list,
+  /// 2 = second list. Shown to the user only as "List 1" /
+  /// "List 2" — provider names never appear in the app.
+  final int source;
 
   String get pingText => ping > 0 ? '$ping ms' : '—';
 
@@ -116,6 +122,7 @@ class VpnServer {
     'sessions': sessions,
     'uptimeMs': uptimeMs,
     'configBase64': configBase64,
+    'source': source,
   };
 
   static VpnServer? fromJson(Map<String, dynamic> json) {
@@ -146,6 +153,7 @@ class VpnServer {
       sessions: readInt('sessions'),
       uptimeMs: readInt('uptimeMs'),
       configBase64: config,
+      source: readInt('source') == 2 ? 2 : 1,
     );
   }
 }

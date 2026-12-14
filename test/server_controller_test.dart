@@ -6,6 +6,7 @@ import 'package:vpn_app/controllers/server_controller.dart';
 import 'package:vpn_app/models/vpn_server.dart';
 import 'package:vpn_app/services/country_cache_store.dart';
 import 'package:vpn_app/services/favorites_store.dart';
+import 'package:vpn_app/services/list3_service.dart';
 import 'package:vpn_app/services/vpnbook_service.dart';
 import 'package:vpn_app/services/vpngate_service.dart';
 
@@ -18,12 +19,18 @@ VpnBookService _noExtraServers() => VpnBookService(
   ping: (ip) async => null,
 );
 
+/// Third source off by default in tests, same reason.
+List3Service _noThirdServers() => List3Service(
+  client: MockClient((_) async => http.Response('down', 500)),
+);
+
 ServerController _makeController({int status = 200, String body = sampleCsv}) {
   final client = MockClient((_) async => http.Response(body, status));
   return ServerController(
     countryCacheStore: MemoryCountryCacheStore(),
     service: VpnGateService(client: client),
     vpnBookService: _noExtraServers(),
+    list3Service: _noThirdServers(),
     favoritesStore: MemoryFavoritesStore(),
   );
 }
@@ -170,6 +177,7 @@ void main() {
         client: bookClient,
         ping: (ip) async => 210,
       ),
+      list3Service: _noThirdServers(),
       favoritesStore: MemoryFavoritesStore(),
     );
     controller.onInit();
@@ -240,6 +248,7 @@ void main() {
       countryCacheStore: cache,
       service: VpnGateService(client: client),
       vpnBookService: _noExtraServers(),
+    list3Service: _noThirdServers(),
       favoritesStore: MemoryFavoritesStore(),
     );
     controller.onInit();
@@ -258,5 +267,50 @@ void main() {
     // Cache keeps Belarus and learns the live countries too.
     final saved = cache.load().map((s) => s.countryCode).toSet();
     expect(saved, containsAll(<String>['BY', 'JP', 'DE']));
+  });
+
+  test('List 1 / List 2 filter separates the two sources', () async {
+    final controller = _makeController();
+    controller.onInit();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    // Sample CSV is all List 1.
+    expect(controller.countForSource(1), 3);
+    expect(controller.countForSource(2), 0);
+    expect(controller.countriesServers.length, 3);
+
+    controller.servers.add(
+      const VpnServer(
+        hostname: 'free-us1',
+        ip: '203.0.113.10',
+        score: 0,
+        ping: 180,
+        speedBps: 0,
+        country: 'United States',
+        countryCode: 'US',
+        sessions: 0,
+        uptimeMs: 0,
+        configBase64: 'Y2xpZW50',
+        source: 2,
+      ),
+    );
+    expect(controller.countForSource(2), 1);
+
+    controller.setSourceFilter(2);
+    expect(controller.countriesServers.length, 1);
+    expect(controller.countriesServers.first.country, 'United States');
+
+    controller.setSourceFilter(1);
+    expect(controller.countriesServers.length, 3);
+    expect(
+      controller.countriesServers.any((s) => s.source == 2),
+      isFalse,
+    );
+
+    // Specialty still mixes both lists.
+    expect(
+      controller.bestServerPerCountry.any((s) => s.source == 2),
+      isTrue,
+    );
   });
 }

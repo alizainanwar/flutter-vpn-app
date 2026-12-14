@@ -169,6 +169,8 @@ void main() {
     await pumpApp(tester, size: const Size(320, 568));
     await goServers(tester);
 
+    await tester.ensureVisible(find.text('Germany'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Germany'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -270,6 +272,8 @@ void main() {
     await tester.tapAt(const Offset(317, 300));
     await tester.pumpAndSettle();
     await goServers(tester);
+    await tester.ensureVisible(find.text('Germany'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Germany'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

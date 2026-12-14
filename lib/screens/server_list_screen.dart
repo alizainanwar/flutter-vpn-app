@@ -253,6 +253,61 @@ class _Tabs extends StatelessWidget {
   }
 }
 
+/// List picker chips: All / List 1 / List 2 / List 3, with server
+/// counts. The server lists stay separate here; Specialty and
+/// 1GB+ still mix all of them.
+class _SourceChips extends StatelessWidget {
+  const _SourceChips({
+    required this.selected,
+    required this.list1Count,
+    required this.list2Count,
+    required this.list3Count,
+    required this.onSelected,
+  });
+
+  final int selected;
+  final int list1Count;
+  final int list2Count;
+  final int list3Count;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = <(int, String)>[
+      (0, AppStrings.allLists),
+      (1, '${AppStrings.list1} ($list1Count)'),
+      (2, '${AppStrings.list2} ($list2Count)'),
+      (3, '${AppStrings.list3} ($list3Count)'),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: options.map((option) {
+          final isSelected = option.$1 == selected;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(option.$2),
+              visualDensity: VisualDensity.compact,
+              selected: isSelected,
+              selectedColor: AppColors.neon,
+              backgroundColor: AppColors.surface,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              labelStyle: TextStyle(
+                color: isSelected ? AppColors.onNeon : AppColors.muted,
+                fontWeight: FontWeight.w600,
+              ),
+              onSelected: (_) => onSelected(option.$1),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
 class _CountriesTab extends StatelessWidget {
   const _CountriesTab({required this.controller});
 
@@ -263,6 +318,21 @@ class _CountriesTab extends StatelessWidget {
     return Column(
       children: [
         Obx(() {
+          final filter = controller.sourceFilter.value;
+          // Read counts inside Obx so chips update when lists load.
+          final list1Count = controller.countForSource(1);
+          final list2Count = controller.countForSource(2);
+          final list3Count = controller.countForSource(3);
+          return _SourceChips(
+            selected: filter,
+            list1Count: list1Count,
+            list2Count: list2Count,
+            list3Count: list3Count,
+            onSelected: controller.setSourceFilter,
+          );
+        }),
+        const SizedBox(height: 6),
+        Obx(() {
           final sort = controller.sort.value;
           return SortChips(selected: sort, onSelected: controller.setSort);
         }),
@@ -271,7 +341,8 @@ class _CountriesTab extends StatelessWidget {
           child: Obx(() {
             final isLoading = controller.isLoading.value;
             final error = controller.errorMessage.value;
-            final servers = controller.visibleServers;
+            final servers = controller.countriesServers;
+            final sourceFilter = controller.sourceFilter.value;
             final favorites = controller.favorites.toSet();
             final favoritesOnly = controller.showFavoritesOnly.value;
 
@@ -291,6 +362,9 @@ class _CountriesTab extends StatelessWidget {
                 child: Text(
                   favoritesOnly
                       ? AppStrings.noFavoritesYet
+                      : sourceFilter != 0 &&
+                            controller.searchQuery.value.isEmpty
+                      ? AppStrings.noServersInList
                       : AppStrings.noServersMatch,
                   style: TextStyle(color: AppColors.muted),
                 ),
@@ -314,7 +388,12 @@ class _CountriesTab extends StatelessWidget {
                       ),
                     ),
                   SliverToBoxAdapter(
-                    child: _SectionHeader(AppStrings.freeUseForYou),
+                    child: _SectionHeader(switch (sourceFilter) {
+                      1 => AppStrings.list1,
+                      2 => AppStrings.list2,
+                      3 => AppStrings.list3,
+                      _ => AppStrings.freeUseForYou,
+                    }),
                   ),
                   SliverList.builder(
                     itemCount: servers.length,

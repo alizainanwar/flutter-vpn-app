@@ -6,6 +6,7 @@ import '../controllers/settings_controller.dart';
 import '../models/vpn_server.dart';
 import '../services/country_cache_store.dart';
 import '../services/favorites_store.dart';
+import '../services/list3_service.dart';
 import '../services/vpnbook_service.dart';
 import '../services/vpngate_service.dart';
 
@@ -15,11 +16,13 @@ class ServerController extends GetxController {
   ServerController({
     VpnGateService? service,
     VpnBookService? vpnBookService,
+    List3Service? list3Service,
     FavoritesStore? favoritesStore,
     CountryCacheStore? countryCacheStore,
     SettingsController? settings,
   }) : _service = service ?? VpnGateService(),
        _vpnBookService = vpnBookService ?? VpnBookService(),
+       _list3Service = list3Service ?? List3Service(),
        _favoritesStore = favoritesStore ?? GetStorageFavoritesStore(),
        _countryCacheStore =
            countryCacheStore ?? GetStorageCountryCacheStore(),
@@ -27,6 +30,7 @@ class ServerController extends GetxController {
 
   final VpnGateService _service;
   final VpnBookService _vpnBookService;
+  final List3Service _list3Service;
   final FavoritesStore _favoritesStore;
   final CountryCacheStore _countryCacheStore;
 
@@ -46,6 +50,16 @@ class ServerController extends GetxController {
   final favorites = <String>{}.obs;
   final showFavoritesOnly = false.obs;
 
+  /// Which server list the Countries tab shows: 0 = all lists,
+  /// 1/2/3 = only that list. Specialty and 1GB+ always mix all
+  /// lists (best of the best).
+  final sourceFilter = 0.obs;
+
+  void setSourceFilter(int value) => sourceFilter.value = value;
+
+  int countForSource(int source) =>
+      servers.where((s) => s.source == source).length;
+
   /// Server the Home screen shows as current. Null until one is picked;
   /// [currentServer] falls back to the first visible server.
   final selectedServer = Rxn<VpnServer>();
@@ -58,8 +72,8 @@ class ServerController extends GetxController {
     loadServers();
   }
 
-  /// Loads both server sources side by side and publishes each
-  /// list as soon as it lands, so a slow second source never holds
+  /// Loads all three server sources side by side and publishes
+  /// each list as soon as it lands, so a slow source never holds
   /// up the main list. Cached last-seen countries fill in for any
   /// country missing from the live lists. The error shows only
   /// when nothing loaded at all.
@@ -68,10 +82,11 @@ class ServerController extends GetxController {
     errorMessage.value = '';
     List<VpnServer>? main;
     List<VpnServer>? extra;
+    List<VpnServer>? third;
     Object? mainError;
 
     void publish() {
-      final live = [...?main, ...?extra];
+      final live = [...?main, ...?extra, ...?third];
       final liveCountries = live.map((s) => s.countryCode).toSet();
       final combined = [
         ...live,
@@ -101,8 +116,8 @@ class ServerController extends GetxController {
         .catchError((Object e) {
           mainError = e;
         });
-    // The second source never errors the screen: it just adds its
-    // servers when it can.
+    // The second and third sources never error the screen: they
+    // just add their servers when they can.
     final extraFuture = _vpnBookService
         .fetchServers()
         .then((list) {
@@ -110,8 +125,15 @@ class ServerController extends GetxController {
           publish();
         })
         .catchError((_) {});
+    final thirdFuture = _list3Service
+        .fetchServers()
+        .then((list) {
+          third = list;
+          publish();
+        })
+        .catchError((_) {});
 
-    await Future.wait([mainFuture, extraFuture]);
+    await Future.wait([mainFuture, extraFuture, thirdFuture]);
     if (servers.isEmpty) {
       errorMessage.value = mainError != null
           ? 'Could not load servers. Check your internet and try again.'
@@ -160,16 +182,28 @@ class ServerController extends GetxController {
 
   /// Servers after search filter and sort — read this in the Obx builder
   /// and pass the plain list down, never read observables inside ListView.
-  List<VpnServer> get visibleServers {
+  List<VpnServer> get visibleServers => _visible();
+
+  /// Countries tab list: same as [visibleServers] but narrowed to
+  /// the selected List 1 / List 2 filter. The source filter runs
+  /// before the A–Z best-per-country pick, so a country present in
+  /// both lists still shows its best server from the chosen list.
+  List<VpnServer> get countriesServers =>
+      _visible(source: sourceFilter.value);
+
+  List<VpnServer> _visible({int source = 0}) {
     final query = searchQuery.value.toLowerCase();
-    var filtered = query.isEmpty
-        ? servers.toList()
-        : servers.where((s) {
-            return s.country.toLowerCase().contains(query) ||
-                s.countryCode.toLowerCase().contains(query) ||
-                s.hostname.toLowerCase().contains(query) ||
-                s.ip.contains(query);
-          }).toList();
+    var filtered = servers
+        .where((s) => source == 0 || s.source == source)
+        .where(
+          (s) =>
+              query.isEmpty ||
+              s.country.toLowerCase().contains(query) ||
+              s.countryCode.toLowerCase().contains(query) ||
+              s.hostname.toLowerCase().contains(query) ||
+              s.ip.contains(query),
+        )
+        .toList();
 
     if (showFavoritesOnly.value) {
       filtered = filtered
