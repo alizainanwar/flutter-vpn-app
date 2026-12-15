@@ -42,6 +42,8 @@ void main() {
       engine: engine,
       servers: servers,
       ipCheck: _japanIpCheck(),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
     );
     Get.put<ServerController>(servers);
     Get.put<ConnectionController>(connection);
@@ -243,6 +245,8 @@ void main() {
       engine: engine,
       servers: servers,
       ipCheck: _japanIpCheck(),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
       connectStartTimeout: const Duration(milliseconds: 100),
     );
     Get.put<ServerController>(servers);
@@ -275,6 +279,8 @@ void main() {
       engine: engine,
       servers: servers,
       ipCheck: _japanIpCheck(),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
       connectStartTimeout: const Duration(milliseconds: 50),
     );
     Get.put<ServerController>(servers);
@@ -310,6 +316,8 @@ void main() {
       ipCheck: IpCheckService(
         client: MockClient((_) async => http.Response('error', 500)),
       ),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
     );
     Get.put<ServerController>(servers);
     Get.put<ConnectionController>(connection);
@@ -347,6 +355,8 @@ void main() {
       engine: engine,
       servers: servers,
       ipCheck: IpCheckService(client: client),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
     );
     Get.put<ServerController>(servers);
     Get.put<ConnectionController>(connection);
@@ -422,6 +432,8 @@ void main() {
       engine: engine,
       servers: servers,
       ipCheck: _japanIpCheck(),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
       requestNotificationPermission: () async {
         asks++;
         throw StateError('denied');

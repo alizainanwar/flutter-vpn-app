@@ -102,6 +102,34 @@ block-ipv6
     expect('block-ipv6'.allMatches(out).length, 1);
   });
 
+  test('prepareConfig adds CBC fallback for old cipher configs', () {
+    // Third-source shape: AES-256-CBC pinned, no data-ciphers.
+    const cbc = '''
+client
+dev tun
+proto tcp
+remote 203.0.113.90 443
+auth SHA512
+cipher AES-256-CBC
+''';
+    final out = prepareConfig(cbc, useTcp: true, fixedProtocol: true);
+    expect(out, contains('data-ciphers AES-256-GCM'));
+    expect(out, contains('data-ciphers-fallback AES-256-CBC'));
+    expect(out, contains('redirect-gateway def1'));
+  });
+
+  test('prepareConfig leaves GCM configs without CBC lines', () {
+    const gcm = '''
+client
+proto tcp
+remote 203.0.113.16 443
+cipher AES-256-GCM
+data-ciphers AES-256-GCM:AES-128-GCM
+''';
+    final out = prepareConfig(gcm, useTcp: true, fixedProtocol: true);
+    expect(out, isNot(contains('data-ciphers-fallback')));
+  });
+
   test('fixedProtocol keeps the shipped proto and port', () {
     // Second-source config: TCP 443 with a login. The UDP setting
     // must not rewrite it to UDP 1194 — that port is not listening.
@@ -121,8 +149,10 @@ redirect-gateway
     expect(out, contains('proto tcp'));
     expect(out, contains('remote 203.0.113.16 443'));
     expect(out, isNot(contains('1194')));
-    // Routing already present: not duplicated. DNS + IPv6 added.
+    // Bare redirect-gateway upgraded to def1, not duplicated.
+    // DNS + IPv6 added.
     expect('redirect-gateway'.allMatches(out).length, 1);
+    expect(out, contains('redirect-gateway def1'));
     expect(out, contains('dhcp-option DNS 1.1.1.1'));
     expect(out, contains('block-ipv6'));
   });

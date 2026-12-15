@@ -131,8 +131,26 @@ String prepareConfig(
   var out = fixedProtocol
       ? config
       : applyProtocol(config, useTcp: useTcp);
+  // A bare `redirect-gateway` relies on the server pushing a new
+  // default route; on Android that left traffic outside the tunnel
+  // ("Connected" but the public IP still Pakistan — List 2, seen
+  // 15 Dec). def1 adds the two /1 routes the plugin applies
+  // reliably, so upgrade the bare form instead of keeping it.
+  out = out.replaceAllMapped(
+    RegExp(r'^redirect-gateway[ \t]*$', multiLine: true),
+    (_) => 'redirect-gateway def1',
+  );
   if (!RegExp(r'^redirect-gateway\b', multiLine: true).hasMatch(out)) {
     out = '$out\nredirect-gateway def1';
+  }
+  // Older configs pin a CBC cipher with no data-ciphers line
+  // (List 3). OpenVPN 2.7 refuses CBC-only negotiation unless a
+  // fallback is declared, so the connect never completes. Declare
+  // GCM first, CBC as fallback — the server picks what it speaks.
+  if (RegExp(r'^cipher\s+\S*-CBC\b', multiLine: true).hasMatch(out) &&
+      !RegExp(r'^data-ciphers\b', multiLine: true).hasMatch(out)) {
+    out = '$out\ndata-ciphers AES-256-GCM:AES-128-GCM:AES-256-CBC'
+        '\ndata-ciphers-fallback AES-256-CBC';
   }
   if (!RegExp(r'^dhcp-option\s+DNS\b', multiLine: true).hasMatch(out)) {
     out = '$out\ndhcp-option DNS 1.1.1.1\ndhcp-option DNS 8.8.8.8';

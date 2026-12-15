@@ -19,6 +19,8 @@ class ConnectionController extends GetxController {
     IpCheckService? ipCheck,
     Future<void> Function()? requestNotificationPermission,
     this.connectStartTimeout = const Duration(seconds: 15),
+    this.ipCheckSettle = const Duration(seconds: 3),
+    this.ipCheckRetry = const Duration(seconds: 5),
   }) : _engine = engine ?? createVpnEngine(),
        _servers = servers,
        _settings = settings,
@@ -43,6 +45,11 @@ class ConnectionController extends GetxController {
   /// attempt timeout never arms, because it only arms after the
   /// start returns.
   final Duration connectStartTimeout;
+
+  /// Wait before the first public-IP check after connecting, and
+  /// between rechecks while it still reads Pakistan.
+  final Duration ipCheckSettle;
+  final Duration ipCheckRetry;
 
   final state = VpnConnectionState.disconnected.obs;
   final errorMessage = ''.obs;
@@ -351,11 +358,24 @@ class ConnectionController extends GetxController {
 
   Future<void> _fetchPublicIp() async {
     publicIpFailed.value = false;
-    final info = await _ipCheck.checkIp();
-    // The user may have disconnected while the check was in flight.
-    if (!isConnected) return;
-    publicIp.value = info;
-    publicIpFailed.value = info == null;
+    final server = connectedServer.value;
+    // Routes take a moment to settle after "Connected"; checking
+    // instantly can read the pre-tunnel address and cry leak.
+    // And if it still reads Pakistan, recheck a couple of times
+    // before settling on the warning (seen 15 Dec: Germany server,
+    // IP line still PK at 6 seconds).
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final wait = attempt == 0 ? ipCheckSettle : ipCheckRetry;
+      if (wait > Duration.zero) {
+        await Future<void>.delayed(wait);
+      }
+      if (!isConnected || connectedServer.value != server) return;
+      final info = await _ipCheck.checkIp();
+      if (!isConnected || connectedServer.value != server) return;
+      publicIp.value = info;
+      publicIpFailed.value = info == null;
+      if (info != null && info.countryCode != 'PK') return;
+    }
   }
 
   Future<void> openSystemVpnSettings() => _engine.openSystemVpnSettings();

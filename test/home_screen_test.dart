@@ -51,6 +51,8 @@ void main() {
               ),
             ),
           ),
+      ipCheckSettle: Duration.zero,
+      ipCheckRetry: Duration.zero,
     );
     Get.put<ServerController>(controller);
     Get.put<NavController>(NavController());
