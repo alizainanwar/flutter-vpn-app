@@ -51,6 +51,11 @@ class AppStrings {
   static String get webPreviewNoConnect => _isUrdu
       ? 'کنیکٹ اینڈرائیڈ ایپ میں ہوتا ہے — ویب ورژن صرف پیش نظارہ ہے۔'
       : 'Connect works in the Android app — the web version is a preview only.';
+  // Auto button on Home: keep trying servers until one connects.
+  static String get auto => _isUrdu ? 'آٹو' : 'Auto';
+  static String autoTrying(int attempt) => _isUrdu
+      ? 'آٹو: کوشش $attempt — روکنے کے لیے دبائیں'
+      : 'Auto: trying #$attempt — tap to stop';
   static String get download => _isUrdu ? 'ڈاؤن لوڈ' : 'Download';
   static String get upload => _isUrdu ? 'اپ لوڈ' : 'Upload';
   static String get loadingServers =>

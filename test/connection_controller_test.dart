@@ -371,6 +371,43 @@ void main() {
     expect(formatSpeed(1234567), '1.23 MBp/s');
   });
 
+  test('Auto keeps moving to the next server until connected',
+      () async {
+    final (_, connection, engine) = await setup();
+    // First two servers fail to start; Auto must not stop.
+    engine.throwOnConnectCount = 2;
+
+    await connection.toggleAuto();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(connection.autoMode.value, isTrue);
+    expect(connection.autoAttempts.value, 3);
+    expect(connection.state.value, VpnConnectionState.connecting);
+
+    engine.emitState(VpnConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+
+    // Connected: Auto's job is done, tunnel stays up.
+    expect(connection.autoMode.value, isFalse);
+    expect(connection.isConnected, isTrue);
+  });
+
+  test('tapping Auto again stops the run', () async {
+    final (_, connection, engine) = await setup();
+
+    await connection.toggleAuto();
+    await Future<void>.delayed(Duration.zero);
+    expect(connection.autoMode.value, isTrue);
+
+    await connection.toggleAuto();
+    expect(connection.autoMode.value, isFalse);
+    expect(
+      connection.state.value,
+      VpnConnectionState.disconnected,
+    );
+    expect(engine.disconnectCalled, isTrue);
+  });
+
   test('connect asks for notification permission, never blocks',
       () async {
     final client = MockClient((_) async => http.Response(sampleCsv, 200));

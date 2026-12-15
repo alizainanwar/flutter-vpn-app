@@ -103,6 +103,8 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         _HintLine(state: state, connection: connection),
+                        const SizedBox(height: 14),
+                        _AutoButton(connection: connection),
                       ],
                     ),
                   ),
@@ -152,6 +154,62 @@ class HomeScreen extends StatelessWidget {
             ],
           );
         }),
+      ),
+    );
+  }
+}
+
+/// The Auto button, where Premium used to sit: one tap and the
+/// app keeps moving to the next server until one connects. Tap
+/// again to stop.
+class _AutoButton extends StatelessWidget {
+  const _AutoButton({required this.connection});
+
+  final ConnectionController connection;
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = connection.autoMode.value;
+    final color = auto ? AppColors.amber : AppColors.neon;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: connection.toggleAuto,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: color, width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                auto ? Icons.stop_circle_outlined : Icons.bolt,
+                color: color,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                auto
+                    ? AppStrings.autoTrying(
+                        connection.autoAttempts.value,
+                      )
+                    : AppStrings.auto,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

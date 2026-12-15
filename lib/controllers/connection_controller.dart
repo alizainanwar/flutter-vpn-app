@@ -66,6 +66,17 @@ class ConnectionController extends GetxController {
   /// Server the tunnel is up on (or connecting to). Null while idle.
   final connectedServer = Rxn<VpnServer>();
 
+  /// Auto mode (the Auto button on Home): keep moving to the next
+  /// server until one connects — through the whole list, then
+  /// reload the list and go again. Only the user stops it (Auto
+  /// button again, or the power button), or a refused VPN
+  /// permission, which no retry can fix.
+  final autoMode = false.obs;
+
+  /// How many servers Auto has tried in this run.
+  final autoAttempts = 0.obs;
+  var _autoGeneration = 0;
+
   StreamSubscription<VpnConnectionState>? _stateSub;
   StreamSubscription<VpnTraffic>? _trafficSub;
   Timer? _timer;
@@ -132,6 +143,9 @@ class ConnectionController extends GetxController {
   }
 
   Future<void> connect([VpnServer? server]) async {
+    // A manual connect ends any Auto run.
+    autoMode.value = false;
+    _autoGeneration++;
     final target = server ?? _servers?.currentServer;
     if (target == null) {
       errorMessage.value = 'No server picked yet.';
@@ -160,6 +174,51 @@ class ConnectionController extends GetxController {
     await _tryAttempt();
   }
 
+  /// The Auto button: start the keep-trying run, or stop it.
+  Future<void> toggleAuto() async {
+    if (autoMode.value) {
+      await disconnect();
+      return;
+    }
+    if (!_engine.supportsConnect) {
+      errorMessage.value =
+          'Connect works in the Android app — the web version is a preview only.';
+      state.value = VpnConnectionState.error;
+      return;
+    }
+    unawaited(
+      _requestNotificationPermission().catchError((_) {}),
+    );
+    if (isConnected || isConnecting) {
+      await disconnect();
+    }
+    autoMode.value = true;
+    autoAttempts.value = 0;
+    final generation = ++_autoGeneration;
+    _attempts = _buildAutoAttempts();
+    _attemptIndex = 0;
+    if (_attempts.isEmpty) {
+      // No servers loaded yet: load, then start.
+      await _servers?.loadServers();
+      if (!autoMode.value || generation != _autoGeneration) return;
+      _attempts = _buildAutoAttempts();
+      _attemptIndex = 0;
+    }
+    await _tryAttempt();
+  }
+
+  /// Every visible server on the preferred protocol, then every
+  /// server again on the other protocol. Fixed-protocol servers
+  /// ignore the flag in prepareConfig, so they simply repeat.
+  List<_ConnectAttempt> _buildAutoAttempts() {
+    final visible = _servers?.visibleServers ?? const <VpnServer>[];
+    final preferTcp = _settings?.protocol.value == VpnProtocol.tcp;
+    return [
+      for (final s in visible) _ConnectAttempt(s, preferTcp),
+      for (final s in visible) _ConnectAttempt(s, !preferTcp),
+    ];
+  }
+
   /// The picked server first, then the next server, then both again
   /// on the other protocol. The protocol the user picked in settings
   /// goes first; the other one is the fallback.
@@ -183,6 +242,24 @@ class ConnectionController extends GetxController {
     // attempt was starting): stay disconnected, do not touch state.
     if (_attempts.isEmpty) return;
     if (_attemptIndex >= _attempts.length) {
+      if (autoMode.value) {
+        // Whole list tried, none connected: reload fresh servers
+        // and go again — Auto does not stop on its own.
+        final generation = _autoGeneration;
+        await _servers?.loadServers();
+        if (!autoMode.value || generation != _autoGeneration) return;
+        _attempts = _buildAutoAttempts();
+        _attemptIndex = 0;
+        if (_attempts.isEmpty) {
+          // Still nothing (offline?): wait, then retry the load.
+          await Future<void>.delayed(const Duration(seconds: 10));
+          if (!autoMode.value || generation != _autoGeneration) return;
+          unawaited(_tryAttempt());
+          return;
+        }
+        unawaited(_tryAttempt());
+        return;
+      }
       _connectTimer?.cancel();
       state.value = VpnConnectionState.error;
       errorMessage.value =
@@ -191,6 +268,7 @@ class ConnectionController extends GetxController {
     }
     final attempt = _attempts[_attemptIndex];
     _attemptIndex++;
+    if (autoMode.value) autoAttempts.value++;
     errorMessage.value = '';
     connectedServer.value = attempt.server;
     state.value = VpnConnectionState.connecting;
@@ -222,7 +300,9 @@ class ConnectionController extends GetxController {
     }
     if (!started) {
       // The VPN permission was refused: retrying would just show the
-      // system dialog again, so stop with the error.
+      // system dialog again, so stop with the error. Auto stops too.
+      autoMode.value = false;
+      _autoGeneration++;
       _connectTimer?.cancel();
       state.value = VpnConnectionState.error;
       errorMessage.value = 'VPN permission was refused.';
@@ -233,7 +313,11 @@ class ConnectionController extends GetxController {
 
   void _armConnectTimeout() {
     _connectTimer?.cancel();
-    _connectTimer = Timer(_connectTimeout, () {
+    // Auto moves on sooner: it has the whole list to get through.
+    final timeout = autoMode.value
+        ? const Duration(seconds: 15)
+        : _connectTimeout;
+    _connectTimer = Timer(timeout, () {
       if (state.value != VpnConnectionState.connecting) return;
       // The server never answered — try the next attempt. The engine
       // replaces the running session when the next connect starts.
@@ -242,6 +326,8 @@ class ConnectionController extends GetxController {
   }
 
   Future<void> disconnect() async {
+    autoMode.value = false;
+    _autoGeneration++;
     _connectTimer?.cancel();
     _switching = false;
     _attempts = const [];
@@ -282,6 +368,9 @@ class ConnectionController extends GetxController {
     if (next != VpnConnectionState.connecting) _connectTimer?.cancel();
     state.value = next;
     if (next == VpnConnectionState.connected) {
+      // Auto got there — its job is done.
+      autoMode.value = false;
+      _autoGeneration++;
       errorMessage.value = '';
       _startTimer();
       unawaited(_fetchPublicIp());
