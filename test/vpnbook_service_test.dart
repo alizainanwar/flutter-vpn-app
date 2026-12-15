@@ -90,6 +90,24 @@ void main() {
     expect(servers.first.speedText, '—');
   });
 
+  test('falls back to the second host when the first fails',
+      () async {
+    final client = MockClient((request) async {
+      if (request.url.path == '/freevpn/openvpn') {
+        // www host down, bare domain fine.
+        return request.url.host.startsWith('www.')
+            ? http.Response('down', 500)
+            : http.Response(_pageHtml, 200);
+      }
+      return http.Response(_config, 200);
+    });
+    final service = VpnBookService(
+      client: client,
+      ping: (ip) async => 100,
+    );
+    expect((await service.fetchServers()).length, 2);
+  });
+
   test('page failure returns an empty list, never throws', () async {
     final service = VpnBookService(
       client: _client(pageStatus: 500),

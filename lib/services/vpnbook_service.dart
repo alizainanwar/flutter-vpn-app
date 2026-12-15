@@ -22,10 +22,14 @@ class VpnBookService {
   final http.Client _client;
   final Future<int?> Function(String ip) _ping;
 
-  static const String _pageUrl =
-      'https://www.vpnbook.com/freevpn/openvpn';
+  // Two hosts for the same page: some networks block or fail one
+  // of them, so the second is tried before giving up.
+  static const List<String> _pageUrls = [
+    'https://www.vpnbook.com/freevpn/openvpn',
+    'https://vpnbook.com/freevpn/openvpn',
+  ];
   static const String _configUrl = 'https://www.vpnbook.com/api/openvpn';
-  static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _timeout = Duration(seconds: 20);
   static const Map<String, String> _headers = {
     'User-Agent':
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
@@ -34,15 +38,24 @@ class VpnBookService {
 
   Future<List<VpnServer>> fetchServers() async {
     try {
-      final page = await _client
-          .get(Uri.parse(_pageUrl), headers: _headers)
-          .timeout(_timeout);
-      if (page.statusCode != 200) return const [];
-      final parsed = parseVpnBookPage(page.body);
+      VpnBookPage? parsed;
+      for (final url in _pageUrls) {
+        try {
+          final page = await _client
+              .get(Uri.parse(url), headers: _headers)
+              .timeout(_timeout);
+          if (page.statusCode != 200) continue;
+          parsed = parseVpnBookPage(page.body);
+          if (parsed != null) break;
+        } catch (_) {
+          continue;
+        }
+      }
       if (parsed == null) return const [];
+      final page = parsed;
       final built = await Future.wait(
-        parsed.servers.map(
-          (s) => _buildServer(s, parsed.username, parsed.password),
+        page.servers.map(
+          (s) => _buildServer(s, page.username, page.password),
         ),
       );
       return built.whereType<VpnServer>().toList();
@@ -68,9 +81,19 @@ class VpnBookService {
         },
       );
       // Config download and ping measurement run side by side.
-      final configFuture = _client
-          .get(uri, headers: _headers)
-          .timeout(_timeout);
+      // One retry: a single dropped request should not hide a
+      // whole server from the list.
+      Future<http.Response> fetchConfig() async {
+        try {
+          return await _client
+              .get(uri, headers: _headers)
+              .timeout(_timeout);
+        } catch (_) {
+          return _client.get(uri, headers: _headers).timeout(_timeout);
+        }
+      }
+
+      final configFuture = fetchConfig();
       final pingFuture = _ping(ip);
       final config = await configFuture;
       final ping = await pingFuture;
